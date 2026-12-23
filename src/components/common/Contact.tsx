@@ -2,12 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { useForm } from "@formspree/react";
 import { socialLinks } from "@/lib/site";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const EMAIL = "joyeuxclement87@gmail.com";
-const FORM_ID = "xpqkkaoa"; // existing Formspree integration (public form id)
 
 const projectTypes = [
   "Graphic design / branding",
@@ -38,12 +36,12 @@ const field =
   "w-full bg-transparent border-0 border-b border-[var(--border)] py-3 text-lg text-[var(--foreground)] placeholder:text-[var(--muted)]/50 outline-none transition-colors duration-300 hover:border-[var(--foreground)]/40 focus:border-[var(--accent)] focus-visible:shadow-[0_1px_0_0_var(--accent)] rounded-none";
 
 export default function Contact() {
-  const [state, submit] = useForm(FORM_ID);
+  const [succeeded, setSucceeded] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [networkError, setNetworkError] = useState(false);
   const [sending, setSending] = useState(false);
 
-  const busy = sending || state.submitting;
+  const busy = sending;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,16 +75,21 @@ export default function Contact() {
         _gotcha: String(data.get("_gotcha") || ""),
       };
 
-      const [, tgRes] = await Promise.all([
-        submit(e),
-        fetch("/api/contact", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        }),
-      ]);
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-      if (!tgRes.ok) {
+      if (!res.ok) {
+        setNetworkError(true);
+        return;
+      }
+
+      const result = await res.json();
+      if (result?.ok) {
+        setSucceeded(true);
+      } else {
         setNetworkError(true);
       }
     } catch {
@@ -96,7 +99,7 @@ export default function Contact() {
     }
   }
 
-  const failed = !state.succeeded && !busy && (networkError || (state.errors != null && Object.keys(state.errors).length > 0 ));
+  const failed = !succeeded && !busy && networkError;
 
   return (
     <section
@@ -178,7 +181,7 @@ export default function Contact() {
             transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
             className="lg:col-span-7"
           >
-            {state.succeeded ? (
+            {succeeded ? (
               <div role="status" className="py-8">
                 <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--success)] mb-4">
                   Inquiry sent

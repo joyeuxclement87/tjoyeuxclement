@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
@@ -31,15 +38,15 @@ export async function POST(request: Request) {
   }
 
   const lines = [
-    "New Portfolio Project Inquiry",
+    "✦ <b>NEW PROJECT INQUIRY</b>",
+    "──────────────────────",
+    `<b>From:</b> ${escapeHtml(name)}`,
+    `<b>Email:</b> ${escapeHtml(email)}`,
+    `<b>Project:</b> ${escapeHtml(projectType || "Not specified")}`,
+    `<b>Budget:</b> ${escapeHtml(budget || "Prefer to discuss")}`,
     "",
-    `Name: ${name}`,
-    `Email: ${email}`,
-    ...(projectType ? [`Project type: ${projectType}`] : []),
-    ...(budget ? [`Budget: ${budget}`] : []),
-    "",
-    "Details:",
-    message,
+    "<b>Message</b>",
+    `<blockquote>${escapeHtml(message)}</blockquote>`,
   ];
 
   try {
@@ -49,6 +56,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         chat_id: chatId,
         text: lines.join("\n"),
+        parse_mode: "HTML",
       }),
       signal: AbortSignal.timeout(8000),
     });
