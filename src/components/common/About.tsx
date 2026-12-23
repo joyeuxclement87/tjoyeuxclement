@@ -1,211 +1,180 @@
+'use client';
+
 import { motion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import Image from "next/image";
-import Counter from "@/components/ui/Counter";
+import Link from "next/link";
+import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
 
-/* ─── Stats data ─── */
-const stats = [
-  { value: 5,  suffix: "+", label: "Years Experience" },
-  { value: 50, suffix: "+", label: "Projects Done" },
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+const disciplines = [
+  {
+    index: "01",
+    title: "Graphic design",
+    description: "Visual identities, branding, advertising creatives and digital graphics.",
+  },
+  {
+    index: "02",
+    title: "Video and motion",
+    description: "Video editing, motion graphics, visual storytelling and content production.",
+  },
+  {
+    index: "03",
+    title: "Digital experiences",
+    description: "Website design, frontend development and creative digital solutions.",
+  },
 ];
 
-/* ─── Stagger orchestrator ─── */
-const stagger = {
-  badge:   { delay: 0.1, duration: 0.7 },
-  heading: { delay: 0.25, duration: 0.8 },
-  image:   { delay: 0.15, duration: 1.0 },
-  text:    { delay: 0.35, duration: 0.7 },
-  stats:   { delay: 0.5,  duration: 0.6 },
+const reveal = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" },
 };
 
 export default function About() {
-  const containerRef = useRef(null);
+  const imageRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"]
+    target: imageRef,
+    offset: ["start end", "end start"],
   });
-
-  // Multi-layer parallax
-  const yOrb1   = useTransform(scrollYProgress, [0, 1], [-80, 80]);
-  const yOrb2   = useTransform(scrollYProgress, [0, 1], [80, -80]);
-  const y       = useTransform(scrollYProgress, [0, 1], [70, -70]);
-  const yRight  = useTransform(scrollYProgress, [0, 1], [30, -50]);
-  const imgScale = useTransform(scrollYProgress, [0, 0.5], [1.1, 1]);
-  const opacity  = useTransform(scrollYProgress, [0, 0.15, 0.85, 1], [0, 1, 1, 0.6]);
+  // Restrained parallax inside the frame
+  const imageY = useTransform(scrollYProgress, [0, 1], ["-4%", "4%"]);
 
   return (
-    <section ref={containerRef} id="about" className="py-32 relative overflow-hidden" style={{ background: "linear-gradient(160deg, #001a18 0%, #000e0d 50%, #001209 100%)" }}>
-
-      {/* ─── Floating accent orbs (parallax layers) ─── */}
-      <motion.div
-        style={{ y: yOrb1 }}
-        className="absolute -top-20 right-[-10%] w-[600px] h-[600px] rounded-full pointer-events-none -z-10"
-      >
-        <div className="w-full h-full rounded-full" style={{ background: "radial-gradient(circle, rgba(245,185,21,0.08) 0%, transparent 70%)", filter: "blur(100px)" }} />
-      </motion.div>
-      <motion.div
-        style={{ y: yOrb2 }}
-        className="absolute bottom-0 left-[-10%] w-[500px] h-[500px] rounded-full pointer-events-none -z-10"
-      >
-        <div className="w-full h-full rounded-full" style={{ background: "radial-gradient(circle, rgba(0,70,67,0.2) 0%, transparent 70%)", filter: "blur(120px)" }} />
-      </motion.div>
-      {/* Extra subtle orb for depth */}
-      <motion.div
-        style={{ y: useTransform(scrollYProgress, [0, 1], [0, 60]) }}
-        className="absolute top-[50%] left-[40%] w-[300px] h-[300px] rounded-full pointer-events-none -z-10"
-      >
-        <div className="w-full h-full rounded-full" style={{ background: "radial-gradient(circle, rgba(245,185,21,0.04) 0%, transparent 70%)", filter: "blur(80px)" }} />
-      </motion.div>
-      {/* Grid pattern overlay */}
-      <div className="absolute inset-0 opacity-[0.02] pointer-events-none" style={{
-        backgroundImage: "linear-gradient(#f0ede5 1px, transparent 1px), linear-gradient(90deg, #f0ede5 1px, transparent 1px)",
-        backgroundSize: "80px 80px"
-      }} />
-
-      <div className="max-w-7xl mx-auto px-4 lg:px-8">
-        
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
-          className="text-center mb-20 relative z-10"
-        >
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <span className="h-px w-10 bg-[#f5b915]/40" />
-            <span className="text-[10px] uppercase tracking-[0.4em] text-[#f5b915]/70 font-bold">About Me</span>
-            <span className="h-px w-10 bg-[#f5b915]/40" />
-          </div>
-          <div className="overflow-hidden">
-            <motion.h2
-              className="text-5xl sm:text-6xl md:text-8xl font-bold font-display text-[#f0ede5] tracking-tighter leading-[0.95]"
-              initial={{ y: "100%" }}
-              whileInView={{ y: "0%" }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            >
-              T. Joyeux{" "}
-              <span className="text-[#f5b915]">
-                Clement.
-              </span>
-            </motion.h2>
-          </div>
-        </motion.div>
-
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-          
-          {/* Left Column - Image */}
+    <section
+      id="about"
+      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 border-b border-[var(--border)] transition-colors duration-300"
+    >
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 xl:gap-24 items-start">
+          {/* ── Left: Portrait ── */}
           <motion.div
-            style={{ y, opacity }}
-            initial={{ opacity: 0, scale: 0.92 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: stagger.image.duration, delay: stagger.image.delay }}
-            className="relative"
+            ref={imageRef}
+            {...reveal}
+            transition={{ duration: 0.9, ease: EASE }}
+            className="lg:col-span-5 w-full max-w-[460px] lg:max-w-none lg:sticky lg:top-28"
           >
-            <div className="relative aspect-[4/5] w-full max-w-md rounded-2xl overflow-hidden shadow-xl border border-white/5 group">
-              <motion.div className="relative w-full h-full" style={{ scale: imgScale }}>
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--surface)] border border-[var(--border)]">
+              <motion.div
+                style={{ y: imageY }}
+                className="absolute inset-x-0 -inset-y-[6%]"
+              >
                 <Image
                   src="/about-image.jpg"
                   alt="T. Joyeux Clement"
                   fill
-                  className="object-cover transition-all duration-700 group-hover:scale-105"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="object-cover object-[50%_20%]"
                 />
               </motion.div>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-              
-              {/* Decorative corner accents */}
-              <div className="absolute top-4 left-4 w-8 h-8 border-l-2 border-t-2 border-[#f5b915]/30" />
-              <div className="absolute bottom-4 right-4 w-8 h-8 border-r-2 border-b-2 border-[#f5b915]/30" />
             </div>
-            
-            {/* Decorative Element */}
-            <motion.div
-              className="absolute -bottom-6 -right-6 w-40 h-40 rounded-full -z-10"
-              style={{ background: "radial-gradient(circle, rgba(245,185,21,0.12) 0%, transparent 70%)", filter: "blur(30px)" }}
-              animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            />
-
-            {/* Decorative vertical line */}
-            <motion.div
-              className="absolute -right-8 top-8 bottom-8 w-px bg-gradient-to-b from-transparent via-[#f5b915]/20 to-transparent hidden lg:block"
-              initial={{ scaleY: 0 }}
-              whileInView={{ scaleY: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1.2, delay: 0.6, ease: "easeOut" }}
-              style={{ transformOrigin: "top" }}
-            />
+            <div className="flex items-center justify-between pt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <span>T. Joyeux Clement</span>
+              <span>Kigali, Rwanda</span>
+            </div>
           </motion.div>
 
-          {/* Right Column - Content */}
-          <motion.div
-            style={{ y: yRight }}
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: stagger.text.duration, delay: stagger.text.delay }}
-            className="space-y-8"
-          >
-            <div className="space-y-6">
-              <motion.p
-                className="text-xl md:text-2xl text-[#f5b915] font-light italic"
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: stagger.text.delay, duration: 0.6 }}
-              >
-                Crafting digital experiences with purpose.
-              </motion.p>
-              <motion.p
-                className="text-lg text-[#f0ede5]/80 leading-relaxed font-light"
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: stagger.text.delay + 0.1, duration: 0.6 }}
-              >
-                I&apos;m a graphic designer and web developer focused on building modern visual identities and digital experiences. 
-                I design across branding, print, posters, and web — creating work that is clean, structured, and easy to understand.
-              </motion.p>
-              <motion.p
-                className="text-lg text-[#f0ede5]/80 leading-relaxed font-light"
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: stagger.text.delay + 0.2, duration: 0.6 }}
-              >
-                My goal is simple: turn ideas into visuals that communicate clearly and look intentional. 
-                Whether it&apos;s a logo, a poster, or a complex website, I ensure every detail serves a purpose.
-              </motion.p>
-            </div>
-
-            {/* Stats with counting animation */}
-            <motion.div
-              className="grid grid-cols-2 gap-8 pt-8 border-t border-[#f0ede5]/10"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: stagger.stats.delay, duration: stagger.stats.duration }}
+          {/* ── Right: Introduction ── */}
+          <div className="lg:col-span-7 flex flex-col">
+            <motion.p
+              {...reveal}
+              transition={{ duration: 0.6, ease: EASE }}
+              className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--accent)] mb-5"
             >
-              {stats.map((stat, i) => (
-                <div key={i} className="space-y-1 group cursor-default">
-                  <div className="flex items-baseline gap-0.5">
-                    <p className="text-5xl font-display font-bold text-[#f0ede5] group-hover:text-[#f5b915] transition-colors duration-500 tabular-nums">
-                      <Counter
-                        value={stat.value}
-                        padZero={stat.value < 10}
-                        delay={stagger.stats.delay + i * 0.2}
-                      />
-                    </p>
-                    <span className="text-[#f5b915] text-3xl font-bold">{stat.suffix}</span>
-                  </div>
-                  <p className="text-[#f0ede5]/60 text-[10px] uppercase tracking-widest font-bold">{stat.label}</p>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
+              About
+            </motion.p>
 
+            <h2 className="font-editorial text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[0.95] tracking-[-0.025em] font-normal">
+              <span className="block overflow-hidden pb-1">
+                <motion.span
+                  initial={{ y: "105%" }}
+                  whileInView={{ y: "0%" }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.85, ease: EASE }}
+                  className="block"
+                >
+                  Behind the <em className="italic">work.</em>
+                </motion.span>
+              </span>
+            </h2>
+
+            <motion.p
+              {...reveal}
+              transition={{ duration: 0.7, delay: 0.1, ease: EASE }}
+              className="mt-8 max-w-2xl font-editorial text-[1.6rem] sm:text-[1.9rem] leading-[1.25] tracking-[-0.01em] text-[var(--foreground)]"
+            >
+              I&apos;m Joyeux Clement, a multidisciplinary creative passionate about
+              turning ideas into meaningful visual experiences.
+            </motion.p>
+
+            <motion.div
+              {...reveal}
+              transition={{ duration: 0.7, delay: 0.18, ease: EASE }}
+              className="mt-6 max-w-xl space-y-4 text-[1rem] leading-[1.7] text-[var(--muted)]"
+            >
+              <p>
+                I work across branding, print, posters, video and the web, making
+                work that is clean, structured and easy to understand.
+              </p>
+              <p>
+                Whether it&apos;s a logo, a poster or a complex website, I make
+                sure every detail serves a purpose.
+              </p>
+            </motion.div>
+
+            {/* Creative philosophy */}
+            <motion.blockquote
+              {...reveal}
+              transition={{ duration: 0.7, delay: 0.24, ease: EASE }}
+              className="mt-10 pl-5 border-l border-[var(--accent-dot)] max-w-xl"
+            >
+              <p className="font-editorial italic text-[1.35rem] sm:text-[1.5rem] leading-[1.3] text-[var(--foreground)]">
+                &ldquo;Turn ideas into visuals that communicate clearly and look
+                intentional.&rdquo;
+              </p>
+              <footer className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                How I approach every project
+              </footer>
+            </motion.blockquote>
+
+            {/* Disciplines */}
+            <ul className="mt-14 border-t border-[var(--border)]">
+              {disciplines.map((item, i) => (
+                <motion.li
+                  key={item.index}
+                  {...reveal}
+                  transition={{ duration: 0.6, delay: 0.05 + i * 0.08, ease: EASE }}
+                  className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[3rem_14rem_1fr] gap-x-4 gap-y-1 py-6 border-b border-[var(--border)] items-baseline"
+                >
+                  <span className="font-mono text-[11px] tracking-widest text-[var(--accent)]">
+                    {item.index}
+                  </span>
+                  <h3 className="font-editorial text-[1.6rem] leading-[1.1] tracking-[-0.015em] text-[var(--foreground)]">
+                    {item.title}
+                  </h3>
+                  <p className="col-start-2 sm:col-start-3 text-[0.9375rem] leading-[1.6] text-[var(--muted)]">
+                    {item.description}
+                  </p>
+                </motion.li>
+              ))}
+            </ul>
+
+            {/* Contact CTA (no dedicated About page exists yet) */}
+            <motion.div
+              {...reveal}
+              transition={{ duration: 0.6, delay: 0.1, ease: EASE }}
+              className="mt-10"
+            >
+              <Link
+                href="/contact"
+                className="group editorial-link gap-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--foreground)]"
+              >
+                <span>Let&apos;s collaborate</span>
+                <ArrowUpRightIcon className="w-3.5 h-3.5 stroke-[1.75] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+            </motion.div>
+          </div>
         </div>
       </div>
     </section>

@@ -1,0 +1,271 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Navigation from "@/layout/Navigation";
+import Footer from "@/layout/Footer";
+import { getAdjacentProjects, getProjectBySlug, getProjectsResult, getPublishedProjects } from "@/lib/projects";
+import ProjectsNotice from "@/components/common/ProjectsNotice";
+import { getProjectLayout, normalizeCategory } from "@/lib/project-utils";
+import ToolBadge from "@/components/ui/ToolBadge";
+import ProjectGallery from "@/components/project/ProjectGallery";
+import VideoPlayer from "@/components/project/VideoPlayer";
+import type { Project } from "@/types";
+import { SITE, SITE_URL } from "@/lib/site";
+
+export const revalidate = 60;
+
+type Params = { slug: string };
+
+export async function generateStaticParams() {
+  return (await getPublishedProjects()).map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { slug } = await params;
+  const project = await getProjectBySlug(slug);
+  if (!project) return { title: "Project not found", robots: { index: false } };
+  const description = project.line || project.description || `${project.title}, a project by ${SITE.name}.`;
+  return {
+    title: project.title,
+    description,
+    alternates: { canonical: `/work/${project.slug}` },
+    openGraph: {
+      type: "article",
+      url: `/work/${project.slug}`,
+      title: `${project.title} — ${SITE.name}`,
+      description,
+      ...(project.image ? { images: [{ url: project.image, alt: project.imageAlt || project.title }] } : {}),
+    },
+  };
+}
+
+const label = "font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]";
+const pill =
+  "inline-flex items-center gap-2 px-5 py-3 min-h-11 rounded-full text-[11px] font-medium uppercase tracking-[0.14em] transition-opacity duration-200 hover:opacity-85";
+
+function Paragraphs({ text }: { text: string }) {
+  return (
+    <div className="space-y-4 text-[1rem] sm:text-[1.0625rem] leading-[1.7] text-[var(--muted)] max-w-2xl">
+      {text.split(/\n{2,}/).map((para, i) => (
+        <p key={i}>{para}</p>
+      ))}
+    </div>
+  );
+}
+
+function InfoRow({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-10 py-8 border-t border-[var(--border)]">
+      <h2 className={`md:col-span-3 ${label}`}>{title}</h2>
+      <div className="md:col-span-9">{children}</div>
+    </section>
+  );
+}
+
+function Cover({ project, category }: { project: Project; category: string }) {
+  const known = project.imageWidth && project.imageHeight;
+  const portrait = known && project.imageHeight! > project.imageWidth! * 1.1;
+  return (
+    <div
+      className={`relative w-full overflow-hidden bg-[var(--surface)] border border-[var(--border)] ${
+        portrait ? "mx-auto max-w-[min(100%,720px)]" : ""
+      }`}
+      style={{ aspectRatio: known ? `${project.imageWidth} / ${project.imageHeight}` : "16 / 10" }}
+    >
+      <Image
+        src={project.image}
+        alt={project.imageAlt || `${project.title} — ${category}`}
+        fill
+        priority
+        sizes="(max-width: 1440px) 100vw, 1440px"
+        className="object-cover"
+      />
+    </div>
+  );
+}
+
+export default async function ProjectPage({ params }: { params: Promise<Params> }) {
+  const { slug } = await params;
+  const project = await getProjectBySlug(slug);
+  if (!project) {
+    // A database outage must not look like a missing project.
+    if ((await getProjectsResult()).status === "error") {
+      return (
+        <div className="min-h-screen font-sans bg-[var(--background)] text-[var(--foreground)]">
+          <Navigation />
+          <main id="main" className="pt-[4.5rem] max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 py-24">
+            <Link href="/work" className="editorial-link py-2 text-[11px] font-medium uppercase tracking-[0.16em]">← All work</Link>
+            <ProjectsNotice status="error" />
+          </main>
+          <Footer />
+        </div>
+      );
+    }
+    notFound();
+  }
+  const { prev, next } = await getAdjacentProjects(slug);
+  const category = project.displayCategory || normalizeCategory(project);
+  const layout = getProjectLayout(project);
+  const intro = project.line || project.description;
+  // Longer description is only shown as an overview when a short intro also exists.
+  const overview = project.line && project.description ? project.description : undefined;
+  const heroVideo = layout === "video" && project.videoUrl ? project.videoUrl : undefined;
+  // For other layouts a single videoUrl is shown within the gallery.
+  const galleryVideos = [
+    ...(!heroVideo && project.videoUrl ? [{ url: project.videoUrl, title: `${project.title} — video` }] : []),
+    ...(project.videos ?? []),
+  ];
+  const hasLinks = !!(project.liveUrl || (project.caseStudyUrl && project.caseStudyUrl !== "#") || (project.type === "pdf" && project.pdfUrl));
+  const hasGallery = (project.images?.length ?? 0) + galleryVideos.length > 0;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: project.title,
+    description: intro,
+    url: `${SITE_URL}/work/${project.slug}`,
+    genre: normalizeCategory(project),
+    ...(project.image ? { image: project.image } : {}),
+    ...(project.publishedAt ? { datePublished: project.publishedAt } : {}),
+    ...(project.client ? { sponsor: { "@type": "Organization", name: project.client } } : {}),
+    creator: { "@type": "Person", name: SITE.fullName, url: SITE_URL },
+  };
+
+  const meta = [project.year, project.client].filter(Boolean);
+
+  return (
+    <div className="min-h-screen font-sans bg-[var(--background)] text-[var(--foreground)]">
+      <Navigation />
+      <main id="main" className="pt-[4.5rem]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        />
+        <article className="page-enter max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 py-12 sm:py-16 lg:py-20">
+          <Link href="/work" className="editorial-link py-2 text-[11px] font-medium uppercase tracking-[0.16em]">
+            ← All work
+          </Link>
+
+          {/* 1 · Introduction */}
+          <header className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <div className="lg:col-span-8">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                {category}
+                {meta.length > 0 && <span className="text-[var(--muted)]"> · {meta.join(" · ")}</span>}
+              </p>
+              <h1 className="mt-4 font-editorial text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.95] tracking-[-0.025em] font-normal">
+                {project.title}
+              </h1>
+            </div>
+            {intro && (
+              <p className="lg:col-span-4 lg:self-end text-[1rem] sm:text-[1.0625rem] leading-[1.65] text-[var(--muted)]">
+                {intro}
+              </p>
+            )}
+          </header>
+
+          {/* 2 · Main presentation (adapts to project type) */}
+          <div className="mt-10 sm:mt-14">
+            {heroVideo ? (
+              <VideoPlayer url={heroVideo} title={`${project.title} — video`} poster={project.image} />
+            ) : project.image ? (
+              <Cover project={project} category={category} />
+            ) : null}
+          </div>
+
+          {hasLinks && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {project.liveUrl && (
+                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--button-bg)] text-[var(--button-fg)]`}>
+                  Visit live site ↗
+                </a>
+              )}
+              {project.caseStudyUrl && project.caseStudyUrl !== "#" && (
+                <a href={project.caseStudyUrl} target="_blank" rel="noopener noreferrer" className={`${pill} border border-[var(--border)] hover:border-[var(--foreground)]`}>
+                  Case study ↗
+                </a>
+              )}
+              {project.type === "pdf" && project.pdfUrl && (
+                <a href={project.pdfUrl} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--button-bg)] text-[var(--button-fg)]`}>
+                  Open PDF ↗
+                </a>
+              )}
+            </div>
+          )}
+
+          {/* 3 · Gallery */}
+          {hasGallery && (
+            <div className="mt-10 sm:mt-14">
+              <ProjectGallery title={project.title} layout={layout} images={project.images} videos={galleryVideos} />
+            </div>
+          )}
+
+          {/* 4 · Optional information — only sections with real content */}
+          {(overview || project.brief || project.role || (project.tools?.length ?? 0) > 0 || project.process || (project.deliverables?.length ?? 0) > 0) && (
+            <div className="mt-16 sm:mt-24 border-b border-[var(--border)]">
+              {overview && <InfoRow title="Overview"><Paragraphs text={overview} /></InfoRow>}
+              {project.brief && <InfoRow title="Creative brief"><Paragraphs text={project.brief} /></InfoRow>}
+              {project.role && <InfoRow title="My role"><Paragraphs text={project.role} /></InfoRow>}
+              {project.tools && project.tools.length > 0 && (
+                <InfoRow title="Tools">
+                  <ul className="flex flex-wrap gap-2">
+                    {project.tools.map((t) => (
+                      <li key={t}>
+                        <ToolBadge name={t} />
+                      </li>
+                    ))}
+                  </ul>
+                </InfoRow>
+              )}
+              {project.process && <InfoRow title="Creative process"><Paragraphs text={project.process} /></InfoRow>}
+              {project.deliverables && project.deliverables.length > 0 && (
+                <InfoRow title="Final deliverables">
+                  <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)] max-w-2xl">
+                    {project.deliverables.map((d) => (
+                      <li key={d} className="py-2.5 text-[0.9375rem] text-[var(--muted)]">{d}</li>
+                    ))}
+                  </ul>
+                </InfoRow>
+              )}
+            </div>
+          )}
+
+          {/* 5 · Navigation */}
+          <nav aria-label="More projects" className="mt-16 sm:mt-24 grid grid-cols-1 sm:grid-cols-2 border-t border-[var(--border)]">
+            {prev ? (
+              <Link href={`/work/${prev.slug}`} className="group py-8 sm:pr-8 hover:bg-[var(--hover)] transition-colors">
+                <span className={label}>← Previous project</span>
+                <span className="block mt-2 font-editorial text-[2rem] leading-tight group-hover:italic">{prev.title}</span>
+              </Link>
+            ) : <span className="hidden sm:block" />}
+            {next ? (
+              <Link href={`/work/${next.slug}`} className="group py-8 sm:pl-8 sm:text-right sm:border-l border-[var(--border)] hover:bg-[var(--hover)] transition-colors">
+                <span className={label}>Next project →</span>
+                <span className="block mt-2 font-editorial text-[2rem] leading-tight group-hover:italic">{next.title}</span>
+              </Link>
+            ) : <span />}
+          </nav>
+
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-8 pt-12 pb-4 border-t border-[var(--border)]">
+            <div>
+              <p className="font-editorial text-[clamp(2rem,4vw,3.25rem)] leading-[1.02] tracking-[-0.02em]">
+                Have a project <em className="italic">in mind?</em>
+              </p>
+              <Link href="/work" className="editorial-link mt-5 py-2 text-[11px] font-medium uppercase tracking-[0.16em]">
+                ← Back to all work
+              </Link>
+            </div>
+            <Link
+              href="/contact"
+              className={`${pill} self-start sm:self-auto bg-[var(--button-bg)] text-[var(--button-fg)] min-h-14 px-8`}
+            >
+              Start a project ↗
+            </Link>
+          </div>
+        </article>
+      </main>
+      <Footer />
+    </div>
+  );
+}

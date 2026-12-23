@@ -1,0 +1,175 @@
+'use client';
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Bars3Icon,
+  XMarkIcon,
+  ArrowUpRightIcon,
+  ArrowRightStartOnRectangleIcon,
+  PlusIcon,
+  Squares2X2Icon,
+  FolderIcon,
+} from "@heroicons/react/24/outline";
+import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+
+const navItems = [
+  { name: "Overview", href: "/admin", icon: Squares2X2Icon, exact: true },
+  { name: "Projects", href: "/admin/projects", icon: FolderIcon, exact: false },
+  { name: "New project", href: "/admin/projects/new", icon: PlusIcon, exact: true },
+];
+
+export default function AdminShell({
+  userEmail,
+  children,
+}: {
+  userEmail: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      await supabase.auth.signOut();
+    } finally {
+      router.replace("/admin/login");
+      router.refresh();
+    }
+  }
+
+  const isActive = (href: string, exact: boolean) => {
+    if (exact) return pathname === href;
+    if (href === "/admin/projects") {
+      return pathname.startsWith("/admin/projects") && pathname !== "/admin/projects/new";
+    }
+    return pathname.startsWith(href);
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full justify-between p-6">
+      <div>
+        <div className="flex items-center justify-between pb-6 border-b border-[var(--border)]">
+          <Link
+            href="/admin"
+            onClick={() => setMobileOpen(false)}
+            className="flex flex-col"
+          >
+            <span className="font-editorial text-2xl leading-none tracking-[-0.02em]">
+              T. Joyeux Clement
+            </span>
+            <span className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent)]">
+              Portfolio Admin
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation"
+            className="lg:hidden p-2 text-[var(--muted)] hover:text-[var(--foreground)]"
+          >
+            <XMarkIcon className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav aria-label="Admin navigation" className="mt-6 space-y-1">
+          {navItems.map((item) => {
+            const active = isActive(item.href, item.exact);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 text-sm transition-colors duration-200 border ${
+                  active
+                    ? "bg-[var(--button-bg)] text-[var(--button-fg)] border-[var(--button-bg)] font-medium"
+                    : "border-transparent text-[var(--secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover)]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="pt-6 border-t border-[var(--border)] space-y-4">
+        <Link
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-between px-3.5 py-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--border)] transition-colors"
+        >
+          <span>View live site</span>
+          <ArrowUpRightIcon className="w-3.5 h-3.5" />
+        </Link>
+
+        <div className="px-1">
+          <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--muted)]">
+            Signed in as
+          </p>
+          <p className="mt-1 text-xs text-[var(--foreground)] truncate" title={userEmail}>
+            {userEmail}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-[var(--secondary)] hover:text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors disabled:opacity-60"
+        >
+          <ArrowRightStartOnRectangleIcon className="w-4 h-4" />
+          <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col lg:flex-row">
+      {/* Mobile top bar */}
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-5 h-16 bg-[var(--background)] border-b border-[var(--border)]">
+        <Link href="/admin" className="font-editorial text-xl tracking-[-0.02em]">
+          T. Joyeux Clement <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)] ml-1">Admin</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Open navigation"
+          className="p-2 border border-[var(--border)]"
+        >
+          <Bars3Icon className="w-5 h-5" />
+        </button>
+      </header>
+
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] sticky top-0 h-screen">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-r border-[var(--border)] h-full z-10">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main workspace */}
+      <main id="main" className="flex-1 min-w-0 px-5 sm:px-8 lg:px-12 py-8 lg:py-10">
+        <div className="max-w-5xl mx-auto">{children}</div>
+      </main>
+    </div>
+  );
+}
