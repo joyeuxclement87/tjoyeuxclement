@@ -44,6 +44,9 @@ export interface ProjectRow {
   cover_image_width: number | null;
   cover_image_height: number | null;
   video_url: string | null;
+  external_platform?: string | null;
+  external_url?: string | null;
+  external_label?: string | null;
   featured: boolean;
   published: boolean;
   sort_order: number | null;
@@ -51,9 +54,15 @@ export interface ProjectRow {
   project_media?: MediaRow[] | null;
 }
 
-const SELECT = [
+const BASE_SELECT = [
   "id,title,slug,category,short_description,description,client,project_year,role,tools",
   "cover_image_path,cover_image_width,cover_image_height,video_url,featured,published,sort_order,created_at",
+  "project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height)",
+].join(",");
+
+const SELECT = [
+  "id,title,slug,category,short_description,description,client,project_year,role,tools",
+  "cover_image_path,cover_image_width,cover_image_height,video_url,external_platform,external_url,external_label,featured,published,sort_order,created_at",
   "project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height)",
 ].join(",");
 
@@ -88,6 +97,9 @@ export function mapProjectRow(row: ProjectRow): Project {
     imageHeight: row.cover_image_height ?? undefined,
     images: images.length ? images : undefined,
     videoUrl: row.video_url || undefined,
+    externalPlatform: row.external_platform || undefined,
+    externalUrl: row.external_url || undefined,
+    externalLabel: row.external_label || undefined,
     videos: videos.length ? videos : undefined,
     featured: row.featured,
     published: row.published,
@@ -98,12 +110,22 @@ export function mapProjectRow(row: ProjectRow): Project {
 
 /** Fetches all published projects with their media. Throws on any failure. */
 export async function fetchPublishedProjectRows(): Promise<ProjectRow[]> {
+  const headers = { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, Accept: "application/json" };
   const url = `${SUPABASE_URL}/rest/v1/projects?select=${encodeURIComponent(SELECT)}&published=eq.true&order=sort_order.asc,created_at.desc`;
-  const res = await fetch(url, {
-    headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, Accept: "application/json" },
+  let res = await fetch(url, {
+    headers,
     next: { revalidate: 60, tags: ["projects"] },
     signal: AbortSignal.timeout(8000),
   });
+  // Fallback if the optional external_reference migration has not been applied yet.
+  if (res.status === 400) {
+    const fallbackUrl = `${SUPABASE_URL}/rest/v1/projects?select=${encodeURIComponent(BASE_SELECT)}&published=eq.true&order=sort_order.asc,created_at.desc`;
+    res = await fetch(fallbackUrl, {
+      headers,
+      next: { revalidate: 60, tags: ["projects"] },
+      signal: AbortSignal.timeout(8000),
+    });
+  }
   if (!res.ok) throw new Error(`Supabase responded ${res.status}`);
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error("Unexpected Supabase response");

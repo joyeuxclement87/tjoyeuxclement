@@ -1,54 +1,88 @@
+import type { ComponentType } from "react";
 import Link from "next/link";
-import { socialLinks } from "@/lib/site";
+import { FaLinkedinIn } from "react-icons/fa6";
+import {
+  SiBehance,
+  SiFacebook,
+  SiGithub,
+  SiInstagram,
+  SiTiktok,
+  SiX,
+} from "react-icons/si";
+import { SITE, socialLinks } from "@/lib/site";
+
+const SOCIAL_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  Behance: SiBehance,
+  Instagram: SiInstagram,
+  LinkedIn: FaLinkedinIn,
+  Twitter: SiX,
+  TikTok: SiTiktok,
+  Facebook: SiFacebook,
+  GitHub: SiGithub,
+};
 
 const navLinks = [
   { name: "Work", href: "/work" },
   { name: "About", href: "/#about" },
-  { name: "Skills", href: "/#skills" },
+  { name: "Services", href: "/#services" },
+  { name: "Tools", href: "/#skills" },
   { name: "Contact", href: "/contact" },
 ];
-
-const linkCls =
-  "inline-flex items-center min-h-10 text-sm text-[var(--secondary)] hover:text-[var(--foreground)] transition-colors duration-300";
 
 export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-[var(--surface)] text-[var(--foreground)] border-t border-[var(--border)] transition-colors duration-300">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 pt-16 pb-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
-          <div className="md:col-span-6">
-            <p className="font-display font-semibold tracking-tight text-2xl">T. Joyeux Clement</p>
-            <p className="mt-3 max-w-sm text-[var(--secondary)] leading-relaxed">
-              Designer and creative developer in Kigali, shaping brands, motion and digital experiences with clarity.
+    <footer className="bg-[var(--background)] text-[var(--foreground)] border-t border-[var(--border)] transition-colors duration-300">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 pt-16 pb-10">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-10">
+          <div className="max-w-sm">
+            <p className="font-editorial text-2xl sm:text-[1.75rem] tracking-[-0.02em]">
+              {SITE.name}
+            </p>
+            <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
+              Creative designer and digital builder in {SITE.location}, shaping visual identities, motion and web experiences.
             </p>
           </div>
 
-          <nav aria-label="Footer" className="md:col-span-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-3">Navigate</p>
-            <ul>
+          <div className="flex flex-col sm:flex-row gap-8 sm:gap-14 lg:items-start">
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
               {navLinks.map((l) => (
-                <li key={l.name}><Link href={l.href} className={linkCls}>{l.name}</Link></li>
+                <Link
+                  key={l.name}
+                  href={l.href}
+                  className="editorial-link py-1 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+                >
+                  {l.name}
+                </Link>
               ))}
-            </ul>
-          </nav>
+            </nav>
 
-          <div className="md:col-span-4">
-            <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-3">Social</p>
-            <ul className="grid grid-cols-2">
-              {socialLinks.map((s) => (
-                <li key={s.name}>
-                  <a href={s.url} target="_blank" rel="noopener noreferrer" className={linkCls}>{s.name}</a>
-                </li>
-              ))}
+            <ul className="flex flex-wrap gap-2">
+              {socialLinks.map((s) => {
+                const Icon = SOCIAL_ICONS[s.name];
+                return (
+                  <li key={s.name}>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={s.name}
+                      title={s.name}
+                      className="icon-circle inline-flex items-center justify-center w-9 h-9 rounded-full border border-[var(--border)] text-[var(--muted)]"
+                    >
+                      {Icon ? <Icon className="w-4 h-4" aria-hidden="true" /> : <span className="text-xs font-mono">{s.name.slice(0, 2)}</span>}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
 
-        <div className="mt-14 pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row gap-2 justify-between text-[11px] font-mono uppercase tracking-[0.08em] text-[var(--muted)]">
-          <span>© {year} T. Joyeux Clement</span>
-          <span>Kigali, Rwanda</span>
+        <div className="mt-14 pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row gap-2 justify-between text-xs text-[var(--muted)]">
+          <span>© {year} {SITE.name}. All rights reserved.</span>
+          <span>Crafted with care in {SITE.location}.</span>
         </div>
       </div>
     </footer>

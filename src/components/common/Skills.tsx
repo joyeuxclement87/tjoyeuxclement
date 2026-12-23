@@ -1,18 +1,28 @@
+import { ToolIcon } from "@/components/ui/ToolBadge";
+
 const groups = [
   {
     index: "01",
-    title: "Design",
-    items: ["Adobe Illustrator", "Photoshop", "InDesign", "After Effects", "Figma"],
+    title: "Design & Motion",
+    items: [
+      "Adobe Photoshop",
+      "Adobe Illustrator",
+      "Adobe InDesign",
+      "Adobe After Effects",
+      "Adobe Premiere Pro",
+      "Figma",
+    ],
   },
   {
     index: "02",
-    title: "Development",
-    items: ["Next.js / React", "TypeScript", "Tailwind CSS", "Motion", "Supabase"],
-  },
-  {
-    index: "03",
-    title: "Specialties",
-    items: ["Brand identity", "UI/UX design", "Print design", "Typography", "Motion graphics"],
+    title: "Web & Development",
+    items: [
+      "React",
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "Supabase",
+    ],
   },
 ];
 
@@ -21,32 +31,33 @@ export default function Skills() {
     <section
       id="skills"
       aria-labelledby="skills-heading"
-      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 border-b border-[var(--border)] transition-colors duration-300"
+      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-28 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 pb-10 sm:pb-12 border-b border-[var(--border)]">
+        <div className="max-w-2xl mb-12 sm:mb-14">
           <h2
             id="skills-heading"
-            className="lg:col-span-8 font-editorial text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[0.95] tracking-[-0.025em] font-normal"
+            className="font-editorial text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.96] tracking-[-0.025em] font-normal"
           >
-            Tools of the <em className="italic">trade.</em>
+            Tools &amp; <em className="italic">software</em>
           </h2>
-          <p className="lg:col-span-4 lg:self-end text-[1rem] sm:text-[1.0625rem] leading-[1.6] text-[var(--muted)] max-w-md">
-            The software and skills I use to take an idea from first sketch to finished piece.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-12 gap-y-12 pt-10 sm:pt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
           {groups.map((g) => (
             <div key={g.title}>
-              <div className="flex items-baseline gap-4 mb-5">
+              <div className="flex items-baseline gap-3 mb-6">
                 <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--accent)]">{g.index}</span>
-                <h3 className="font-editorial text-[2rem] leading-none tracking-[-0.02em]">{g.title}</h3>
+                <h3 className="font-editorial text-[1.75rem] leading-none tracking-[-0.02em]">{g.title}</h3>
               </div>
-              <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+              <ul className="flex flex-wrap gap-3">
                 {g.items.map((item) => (
-                  <li key={item} className="py-3 text-[0.9375rem] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors duration-300">
-                    {item}
+                  <li
+                    key={item}
+                    className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-[12px] bg-[var(--surface)]/70 text-[0.9375rem] text-[var(--foreground)]"
+                  >
+                    <ToolIcon name={item} />
+                    <span>{item}</span>
                   </li>
                 ))}
               </ul>

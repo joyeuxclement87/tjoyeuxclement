@@ -48,6 +48,9 @@ export interface Project {
   type?: 'web' | 'pdf' | 'image' | 'branding' | 'poster' | 'logo' | 'video' | string;
   liveUrl?: string;
   caseStudyUrl?: string;
+  externalPlatform?: string;
+  externalUrl?: string;
+  externalLabel?: string;
   tools?: string[];
   bgColor?: string;
   pdfUrl?: string;

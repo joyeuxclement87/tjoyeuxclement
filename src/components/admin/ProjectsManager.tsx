@@ -4,13 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  MagnifyingGlassIcon,
-  PencilSquareIcon,
-  TrashIcon,
-  ArrowUpRightIcon,
-  StarIcon,
-} from "@heroicons/react/24/outline";
-import { StarIcon as StarSolidIcon } from "@heroicons/react/24/solid";
+  TbSearch,
+  TbEdit,
+  TbTrash,
+  TbArrowUpRight,
+  TbStar,
+  TbStarFilled,
+} from "react-icons/tb";
 import { CATEGORIES } from "@/lib/project-utils";
 import { BUCKET, storageUrl, type ProjectRow } from "@/lib/supabase";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -133,7 +133,7 @@ export default function ProjectsManager({
       {/* Controls */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-6 border-b border-[var(--border)]">
         <div className="md:col-span-5 relative">
-          <MagnifyingGlassIcon className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <TbSearch className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
           <input
             type="search"
             value={search}
@@ -276,9 +276,9 @@ export default function ProjectsManager({
                     className="p-2 border border-[var(--border)] hover:border-[var(--foreground)] transition-colors disabled:opacity-50"
                   >
                     {project.featured ? (
-                      <StarSolidIcon className="w-4 h-4 text-[var(--accent)]" />
+                      <TbStarFilled className="w-4 h-4 text-[var(--accent)]" />
                     ) : (
-                      <StarIcon className="w-4 h-4 text-[var(--muted)]" />
+                      <TbStar className="w-4 h-4 text-[var(--muted)]" strokeWidth={1.75} />
                     )}
                   </button>
 
@@ -295,7 +295,7 @@ export default function ProjectsManager({
                     href={`/admin/projects/${project.id}`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em] border border-[var(--border)] hover:border-[var(--foreground)] transition-colors"
                   >
-                    <PencilSquareIcon className="w-3.5 h-3.5" />
+                    <TbEdit className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Edit</span>
                   </Link>
 
@@ -308,7 +308,7 @@ export default function ProjectsManager({
                       aria-label={`View ${project.title} live`}
                       className="p-2 border border-[var(--border)] hover:border-[var(--foreground)] transition-colors"
                     >
-                      <ArrowUpRightIcon className="w-4 h-4" />
+                      <TbArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
                     </Link>
                   )}
 
@@ -320,7 +320,7 @@ export default function ProjectsManager({
                     title="Delete project"
                     className="p-2 border border-[var(--border)] text-red-600 dark:text-red-400 hover:border-red-500 transition-colors disabled:opacity-50"
                   >
-                    <TrashIcon className="w-4 h-4" />
+                    <TbTrash className="w-4 h-4" strokeWidth={1.75} />
                   </button>
                 </div>
               </li>

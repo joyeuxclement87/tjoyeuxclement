@@ -4,12 +4,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowUpIcon,
-  ArrowDownIcon,
-  PhotoIcon,
-  TrashIcon,
-  ArrowUpRightIcon,
-} from "@heroicons/react/24/outline";
+  TbArrowUp,
+  TbArrowDown,
+  TbPhoto,
+  TbTrash,
+  TbArrowUpRight,
+} from "react-icons/tb";
 import { CATEGORIES, slugify } from "@/lib/project-utils";
 import { KNOWN_TOOLS, ToolIcon } from "@/components/ui/ToolBadge";
 import { BUCKET, storageUrl, type ProjectRow } from "@/lib/supabase";
@@ -94,6 +94,11 @@ export default function ProjectEditor({
   const [tools, setTools] = useState<string[]>(initialProject?.tools || []);
   const [customTool, setCustomTool] = useState("");
   const [videoUrl, setVideoUrl] = useState(initialProject?.video_url || "");
+  const [externalPlatform, setExternalPlatform] = useState(
+    initialProject?.external_platform || "Instagram"
+  );
+  const [externalUrl, setExternalUrl] = useState(initialProject?.external_url || "");
+  const [externalLabel, setExternalLabel] = useState(initialProject?.external_label || "");
   const [featured, setFeatured] = useState(Boolean(initialProject?.featured));
   const [published, setPublished] = useState(Boolean(initialProject?.published));
   const [sortOrder, setSortOrder] = useState(String(initialProject?.sort_order ?? 0));
@@ -258,8 +263,33 @@ export default function ProjectEditor({
     const cleanTitle = title.trim();
     const cleanSlug = slugify(slug.trim());
     const cleanShort = shortDescription.trim();
+    const cleanExternalUrl = externalUrl.trim();
     const yearNum = projectYear.trim() ? Number(projectYear.trim()) : null;
     const orderNum = sortOrder.trim() ? Number(sortOrder.trim()) : 0;
+
+    if (cleanExternalUrl) {
+      let parsed: URL;
+      try {
+        parsed = new URL(cleanExternalUrl);
+      } catch {
+        setError("External publication URL must be a valid URL (starting with https://).");
+        return;
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        setError("External publication URL must start with http:// or https://.");
+        return;
+      }
+      if (
+        externalPlatform === "Instagram" &&
+        (!/instagram\.com/i.test(parsed.hostname) ||
+          !/^\/(p|reel|reels|tv)\/[^/]+/i.test(parsed.pathname))
+      ) {
+        setError(
+          "Instagram reference must link to a specific post or Reel (e.g. https://www.instagram.com/p/... or /reel/...), not a generic profile."
+        );
+        return;
+      }
+    }
 
     if (!cleanTitle) {
       setError("Project title is required.");
@@ -332,6 +362,9 @@ export default function ProjectEditor({
         cover_image_width: coverWidth,
         cover_image_height: coverHeight,
         video_url: videoUrl.trim() || null,
+        external_platform: cleanExternalUrl ? externalPlatform : null,
+        external_url: cleanExternalUrl || null,
+        external_label: cleanExternalUrl ? externalLabel.trim() || null : null,
         featured,
         published: targetPublished,
         sort_order: orderNum,
@@ -465,7 +498,7 @@ export default function ProjectEditor({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] hover:border-[var(--foreground)]"
             >
               <span>View live</span>
-              <ArrowUpRightIcon className="w-3.5 h-3.5" />
+              <TbArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </Link>
           )}
           <button
@@ -746,7 +779,7 @@ export default function ProjectEditor({
             </div>
           ) : (
             <label className="flex flex-col items-center justify-center gap-2 py-12 px-6 border border-dashed border-[var(--border)] bg-[var(--surface)] cursor-pointer hover:border-[var(--accent)] transition-colors">
-              <PhotoIcon className="w-7 h-7 text-[var(--muted)]" />
+              <TbPhoto className="w-7 h-7 text-[var(--muted)]" strokeWidth={1.5} />
               <span className="text-sm text-[var(--foreground)]">Click to upload cover image</span>
               <span className="text-xs font-mono text-[var(--muted)]">
                 Stored in Supabase Storage (`portfolio-projects`)
@@ -860,7 +893,7 @@ export default function ProjectEditor({
                         aria-label="Move image up"
                         className="p-2 border border-[var(--border)] bg-[var(--background)] disabled:opacity-30 hover:border-[var(--foreground)]"
                       >
-                        <ArrowUpIcon className="w-3.5 h-3.5" />
+                        <TbArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
@@ -869,7 +902,7 @@ export default function ProjectEditor({
                         aria-label="Move image down"
                         className="p-2 border border-[var(--border)] bg-[var(--background)] disabled:opacity-30 hover:border-[var(--foreground)]"
                       >
-                        <ArrowDownIcon className="w-3.5 h-3.5" />
+                        <TbArrowDown className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
                     </div>
 
@@ -889,7 +922,7 @@ export default function ProjectEditor({
                       aria-label="Remove gallery image"
                       className="p-2 border border-[var(--border)] bg-[var(--background)] text-red-600 dark:text-red-400 hover:border-red-500"
                     >
-                      <TrashIcon className="w-3.5 h-3.5" />
+                      <TbTrash className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
                   </div>
                 </li>
@@ -899,10 +932,78 @@ export default function ProjectEditor({
         </div>
       </section>
 
-      {/* 3. Publishing Options */}
+      {/* 3. External Reference */}
+      <section className="space-y-6 pt-8 border-t border-[var(--border)]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
+              03 — External reference (optional)
+            </h2>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Link to the original published post or Reel (for example, an Instagram post or Reel).
+            </p>
+          </div>
+          {externalUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                setExternalUrl("");
+                setExternalLabel("");
+              }}
+              className="px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-[var(--muted)] hover:text-red-600 hover:border-red-500 transition-colors"
+            >
+              Remove reference
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div className="md:col-span-3">
+            <label htmlFor="external_platform" className={labelCls}>Platform</label>
+            <select
+              id="external_platform"
+              value={externalPlatform}
+              onChange={(e) => setExternalPlatform(e.target.value)}
+              className={inputCls}
+            >
+              <option value="Instagram">Instagram</option>
+              <option value="Behance">Behance</option>
+              <option value="YouTube">YouTube</option>
+              <option value="Vimeo">Vimeo</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="md:col-span-5">
+            <label htmlFor="external_url" className={labelCls}>Publication URL</label>
+            <input
+              id="external_url"
+              type="url"
+              value={externalUrl}
+              onChange={(e) => setExternalUrl(e.target.value)}
+              placeholder="https://www.instagram.com/p/..."
+              className={inputCls}
+            />
+          </div>
+
+          <div className="md:col-span-4">
+            <label htmlFor="external_label" className={labelCls}>Custom label (optional)</label>
+            <input
+              id="external_label"
+              type="text"
+              value={externalLabel}
+              onChange={(e) => setExternalLabel(e.target.value)}
+              placeholder="View original post"
+              className={inputCls}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Publishing Options */}
       <section className="space-y-6 pt-8 border-t border-[var(--border)]">
         <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
-          03 — Publishing options
+          04 — Publishing options
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">

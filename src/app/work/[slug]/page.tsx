@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TbArrowUpRight, TbBrandInstagram, TbExternalLink } from "react-icons/tb";
 import Navigation from "@/layout/Navigation";
 import Footer from "@/layout/Footer";
 import { getAdjacentProjects, getProjectBySlug, getProjectsResult, getPublishedProjects } from "@/lib/projects";
 import ProjectsNotice from "@/components/common/ProjectsNotice";
 import { getProjectLayout, normalizeCategory } from "@/lib/project-utils";
 import ToolBadge from "@/components/ui/ToolBadge";
+import ProjectCard from "@/components/common/ProjectCard";
 import ProjectGallery from "@/components/project/ProjectGallery";
 import VideoPlayer from "@/components/project/VideoPlayer";
 import type { Project } from "@/types";
@@ -42,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 const label = "font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]";
 const pill =
-  "inline-flex items-center gap-2 px-5 py-3 min-h-11 rounded-full text-[11px] font-medium uppercase tracking-[0.14em] transition-opacity duration-200 hover:opacity-85";
+  "btn-interactive inline-flex items-center gap-2 px-5 py-3 min-h-11 rounded-[12px] text-[11px] font-medium uppercase tracking-[0.14em]";
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -64,23 +66,42 @@ function InfoRow({ title, children }: { title: string; children: React.ReactNode
 }
 
 function Cover({ project, category }: { project: Project; category: string }) {
-  const known = project.imageWidth && project.imageHeight;
+  const known = !!(project.imageWidth && project.imageHeight);
   const portrait = known && project.imageHeight! > project.imageWidth! * 1.1;
+  const canonical = normalizeCategory(project);
+  const isWeb = canonical === "Web design";
+  const isPosterOrSocial = canonical === "Graphic design" || canonical === "Social media design";
+
   return (
     <div
-      className={`relative w-full overflow-hidden bg-[var(--surface)] border border-[var(--border)] ${
-        portrait ? "mx-auto max-w-[min(100%,720px)]" : ""
+      className={`overflow-hidden rounded-[20px] sm:rounded-[24px] bg-[var(--surface)] border border-[var(--border)] ${
+        portrait ? "mx-auto max-w-[min(100%,760px)]" : ""
       }`}
-      style={{ aspectRatio: known ? `${project.imageWidth} / ${project.imageHeight}` : "16 / 10" }}
     >
-      <Image
-        src={project.image}
-        alt={project.imageAlt || `${project.title} — ${category}`}
-        fill
-        priority
-        sizes="(max-width: 1440px) 100vw, 1440px"
-        className="object-cover"
-      />
+      {isWeb && (
+        <div
+          aria-hidden="true"
+          className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--border)] bg-[var(--background)]"
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]" />
+        </div>
+      )}
+      <div
+        className="relative w-full"
+        style={{ aspectRatio: known ? `${project.imageWidth} / ${project.imageHeight}` : "16 / 10" }}
+      >
+        <Image
+          src={project.image}
+          alt={project.imageAlt || `${project.title} — ${category}`}
+          fill
+          priority
+          quality={92}
+          sizes="(max-width: 1440px) 100vw, 1440px"
+          className={isPosterOrSocial && !known ? "object-contain" : "object-cover"}
+        />
+      </div>
     </div>
   );
 }
@@ -105,7 +126,12 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
     notFound();
   }
   const { prev, next } = await getAdjacentProjects(slug);
+  const allPublished = await getPublishedProjects();
   const category = project.displayCategory || normalizeCategory(project);
+  const related = allPublished
+    .filter((p) => p.slug !== project.slug)
+    .sort((a, b) => (normalizeCategory(a) === category ? -1 : 1) - (normalizeCategory(b) === category ? -1 : 1))
+    .slice(0, 2);
   const layout = getProjectLayout(project);
   const intro = project.line || project.description;
   // Longer description is only shown as an overview when a short intro also exists.
@@ -165,8 +191,42 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             )}
           </header>
 
-          {/* 2 · Main presentation (adapts to project type) */}
-          <div className="mt-10 sm:mt-14">
+          {/* 2 · Concise metadata strip (only populated fields) */}
+          {(project.client || project.year || project.role || (project.tools?.length ?? 0) > 0) && (
+            <dl className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 py-6 border-y border-[var(--border)]">
+              {project.client && (
+                <div>
+                  <dt className={label}>Client</dt>
+                  <dd className="mt-1.5 text-[0.9375rem] text-[var(--foreground)]">{project.client}</dd>
+                </div>
+              )}
+              {project.year && (
+                <div>
+                  <dt className={label}>Year</dt>
+                  <dd className="mt-1.5 text-[0.9375rem] text-[var(--foreground)]">{project.year}</dd>
+                </div>
+              )}
+              {project.role && (
+                <div>
+                  <dt className={label}>Role</dt>
+                  <dd className="mt-1.5 text-[0.9375rem] text-[var(--foreground)]">{project.role}</dd>
+                </div>
+              )}
+              {project.tools && project.tools.length > 0 && (
+                <div className="col-span-2 sm:col-span-1">
+                  <dt className={label}>Tools</dt>
+                  <dd className="mt-2 flex flex-wrap gap-1.5">
+                    {project.tools.map((t) => (
+                      <ToolBadge key={t} name={t} />
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {/* 3 · Main presentation (adapts to project type) */}
+          <div className="mt-10 sm:mt-12">
             {heroVideo ? (
               <VideoPlayer url={heroVideo} title={`${project.title} — video`} poster={project.image} />
             ) : project.image ? (
@@ -177,20 +237,45 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           {hasLinks && (
             <div className="mt-6 flex flex-wrap gap-3">
               {project.liveUrl && (
-                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--button-bg)] text-[var(--button-fg)]`}>
+                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className={`${pill} btn-primary bg-[var(--button-bg)] text-[var(--button-fg)]`}>
                   Visit live site ↗
                 </a>
               )}
               {project.caseStudyUrl && project.caseStudyUrl !== "#" && (
-                <a href={project.caseStudyUrl} target="_blank" rel="noopener noreferrer" className={`${pill} border border-[var(--border)] hover:border-[var(--foreground)]`}>
+                <a href={project.caseStudyUrl} target="_blank" rel="noopener noreferrer" className={`${pill} btn-secondary border border-[var(--border)] hover:border-[var(--foreground)]`}>
                   Case study ↗
                 </a>
               )}
               {project.type === "pdf" && project.pdfUrl && (
-                <a href={project.pdfUrl} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--button-bg)] text-[var(--button-fg)]`}>
+                <a href={project.pdfUrl} target="_blank" rel="noopener noreferrer" className={`${pill} btn-primary bg-[var(--button-bg)] text-[var(--button-fg)]`}>
                   Open PDF ↗
                 </a>
               )}
+            </div>
+          )}
+
+          {project.externalUrl && (
+            <div className="mt-5">
+              <a
+                href={project.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors duration-200"
+              >
+                {(project.externalPlatform || "Instagram").toLowerCase() === "instagram" ? (
+                  <TbBrandInstagram className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <TbExternalLink className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span className="border-b border-transparent group-hover:border-[var(--foreground)] transition-colors">
+                  {project.externalLabel || "View original post"}
+                </span>
+                <TbArrowUpRight
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </a>
             </div>
           )}
 
@@ -201,23 +286,11 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </div>
           )}
 
-          {/* 4 · Optional information — only sections with real content */}
-          {(overview || project.brief || project.role || (project.tools?.length ?? 0) > 0 || project.process || (project.deliverables?.length ?? 0) > 0) && (
+          {/* 5 · Optional information — only sections with real content */}
+          {(overview || project.brief || project.process || (project.deliverables?.length ?? 0) > 0) && (
             <div className="mt-16 sm:mt-24 border-b border-[var(--border)]">
               {overview && <InfoRow title="Overview"><Paragraphs text={overview} /></InfoRow>}
               {project.brief && <InfoRow title="Creative brief"><Paragraphs text={project.brief} /></InfoRow>}
-              {project.role && <InfoRow title="My role"><Paragraphs text={project.role} /></InfoRow>}
-              {project.tools && project.tools.length > 0 && (
-                <InfoRow title="Tools">
-                  <ul className="flex flex-wrap gap-2">
-                    {project.tools.map((t) => (
-                      <li key={t}>
-                        <ToolBadge name={t} />
-                      </li>
-                    ))}
-                  </ul>
-                </InfoRow>
-              )}
               {project.process && <InfoRow title="Creative process"><Paragraphs text={project.process} /></InfoRow>}
               {project.deliverables && project.deliverables.length > 0 && (
                 <InfoRow title="Final deliverables">
@@ -229,6 +302,31 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                 </InfoRow>
               )}
             </div>
+          )}
+
+          {/* 6 · Related projects */}
+          {related.length > 0 && (
+            <section aria-labelledby="related-heading" className="mt-16 sm:mt-24 pt-12 border-t border-[var(--border)]">
+              <div className="flex items-baseline justify-between gap-4 mb-8">
+                <h2 id="related-heading" className="font-editorial text-[clamp(1.75rem,3vw,2.5rem)] leading-tight tracking-[-0.02em]">
+                  More <em className="italic">work.</em>
+                </h2>
+                <Link href="/work" className="editorial-link text-[11px] font-mono uppercase tracking-[0.14em]">
+                  All work ↗
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+                {related.map((item) => (
+                  <ProjectCard
+                    key={item.slug}
+                    project={item}
+                    aspect="aspect-[4/3]"
+                    respectAspect={true}
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                  />
+                ))}
+              </div>
+            </section>
           )}
 
           {/* 5 · Navigation */}
@@ -258,7 +356,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </div>
             <Link
               href="/contact"
-              className={`${pill} self-start sm:self-auto bg-[var(--button-bg)] text-[var(--button-fg)] min-h-14 px-8`}
+              className={`${pill} btn-primary self-start sm:self-auto bg-[var(--button-bg)] text-[var(--button-fg)] min-h-14 px-8`}
             >
               Start a project ↗
             </Link>

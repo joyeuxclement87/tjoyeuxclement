@@ -1,10 +1,8 @@
 'use client';
 
 import { motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
-import { Project } from "@/types";
+import { TbArrowUpRight, TbMovie, TbPalette, TbWorldCode } from "react-icons/tb";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -12,154 +10,84 @@ const services = [
   {
     index: "01",
     title: "Graphic design",
-    match: ["brand", "logo", "poster", "graphic", "social", "print", "pdf"],
-    items: [
-      "Brand identity and visual communication",
-      "Social media graphics",
-      "Advertising and promotional designs",
-      "Posters and marketing materials",
-      "Creative campaign design",
-    ],
+    icon: TbPalette,
+    description:
+      "Brand identities, posters, campaign visuals and social graphics built for clarity and visual impact.",
+    focus: "Branding · Print & Posters · Social Graphics",
   },
   {
     index: "02",
     title: "Video editing & motion graphics",
-    match: ["video", "motion"],
-    items: [
-      "Promotional and commercial videos",
-      "Social media video editing",
-      "Motion graphics and animation",
-      "Product videos",
-      "Creative video storytelling",
-    ],
+    icon: TbMovie,
+    description:
+      "Promotional films, social edits and kinetic motion graphics paced to hold attention.",
+    focus: "Commercial Edits · Motion Design · Short-Form Video",
   },
   {
     index: "03",
     title: "Web design & development",
-    match: ["web", "ui", "digital"],
-    items: [
-      "Personal and business websites",
-      "Portfolio websites",
-      "Landing pages",
-      "Responsive frontend development",
-      "Website interface design",
-    ],
+    icon: TbWorldCode,
+    description:
+      "Responsive portfolio, business and product websites designed and built with modern frontend craft.",
+    focus: "UI Design · Landing Pages · Frontend Development",
   },
 ];
 
-function findThumbnail(projects: Project[], match: string[]): Project | undefined {
-  return projects.find((p) => {
-    if (!p.image || typeof p.image !== "string" || p.image.trim() === "") return false;
-    const raw = `${p.category || ""} ${p.displayCategory || ""}`.toLowerCase();
-    return match.some((m) => raw.includes(m));
-  });
-}
-
-// Thumbnails come from the shared published-project list (nothing is invented).
-export default function Services({ projects }: { projects: Project[] }) {
+export default function Services() {
   return (
     <section
       id="services"
-      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-28 border-b border-[var(--border)] transition-colors duration-300"
+      className="bg-[var(--surface)]/45 text-[var(--foreground)] py-20 sm:py-24 lg:py-28 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
-        {/* ── Introduction ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 pb-10 sm:pb-12 border-b border-[var(--border)]">
-          <div className="lg:col-span-8">
-            <h2 className="font-editorial text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[0.95] tracking-[-0.025em] font-normal">
-              <span className="block overflow-hidden pb-1">
-                <motion.span
-                  initial={{ y: "105%" }}
-                  whileInView={{ y: "0%" }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.85, ease: EASE }}
-                  className="block"
-                >
-                  What I can help
-                </motion.span>
-              </span>
-              <span className="block overflow-hidden pb-2">
-                <motion.span
-                  initial={{ y: "105%" }}
-                  whileInView={{ y: "0%" }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.85, delay: 0.1, ease: EASE }}
-                  className="block"
-                >
-                  you <em className="italic">create.</em>
-                </motion.span>
-              </span>
-            </h2>
-          </div>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, delay: 0.15, ease: EASE }}
-            className="lg:col-span-4 lg:self-end text-[1rem] sm:text-[1.0625rem] leading-[1.6] text-[var(--muted)] max-w-md"
-          >
-            From visual identities to engaging content and digital experiences, I
-            help bring creative ideas to life.
-          </motion.p>
+        <div className="max-w-2xl mb-12 sm:mb-16">
+          <h2 className="font-editorial text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.96] tracking-[-0.025em] font-normal">
+            What I <em className="italic">create</em>
+          </h2>
         </div>
 
-        {/* ── Disciplines ── */}
-        <div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-14">
           {services.map((service, i) => {
-            const thumb = findThumbnail(projects, service.match);
+            const Icon = service.icon;
             return (
               <motion.article
                 key={service.index}
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.7, delay: i * 0.05, ease: EASE }}
-                className="group grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 py-12 sm:py-14 border-b border-[var(--border)]"
+                transition={{ duration: 0.6, delay: i * 0.06, ease: EASE }}
+                className="group flex flex-col justify-between gap-6"
               >
-                {/* Number + title */}
-                <div className="lg:col-span-6 flex gap-5 sm:gap-8">
-                  <span className="font-editorial text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] text-[var(--muted)] group-hover:text-[var(--accent)] transition-colors duration-500">
-                    {service.index}
-                  </span>
-                  <h3 className="font-editorial text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.02] tracking-[-0.02em] text-[var(--foreground)] max-w-md transition-all duration-300 group-hover:italic">
+                <div>
+                  <div className="flex items-center gap-3 mb-5">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] bg-[var(--background)] text-[var(--foreground)]">
+                      <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--accent)]">
+                      {service.index}
+                    </span>
+                  </div>
+
+                  <h3 className="font-editorial text-[1.85rem] sm:text-[2rem] leading-[1.08] tracking-[-0.02em] text-[var(--foreground)]">
                     {service.title}
                   </h3>
+
+                  <p className="mt-3 text-[0.9375rem] leading-[1.65] text-[var(--muted)]">
+                    {service.description}
+                  </p>
                 </div>
 
-                {/* What's included + CTA */}
-                <div className="lg:col-span-4 flex flex-col justify-between gap-8">
-                  <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-                    {service.items.map((item) => (
-                      <li
-                        key={item}
-                        className="py-2.5 text-[0.9375rem] leading-[1.5] text-[var(--muted)] group-hover:text-[var(--foreground)] transition-colors duration-300"
-                      >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
+                <div className="flex flex-col gap-3">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    {service.focus}
+                  </p>
                   <Link
                     href="/contact"
-                    className="editorial-link self-start gap-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--foreground)]"
+                    className="editorial-link self-start gap-2 pb-0.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--foreground)]"
                   >
                     <span>Discuss a project</span>
-                    <ArrowUpRightIcon className="w-3.5 h-3.5 stroke-[1.75]" />
+                    <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
                   </Link>
-                </div>
-
-                {/* Optional thumbnail from existing work */}
-                <div className="lg:col-span-2 hidden lg:block">
-                  {thumb && (
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--surface)] border border-[var(--border)]">
-                      <Image
-                        src={thumb.image}
-                        alt={thumb.title}
-                        fill
-                        sizes="180px"
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                      />
-                    </div>
-                  )}
                 </div>
               </motion.article>
             );

@@ -4,18 +4,19 @@ import { motion, AnimatePresence, useScroll, useMotionValueEvent } from "motion/
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRightIcon, MoonIcon, SunIcon } from "@heroicons/react/24/outline";
+import { TbArrowUpRight, TbMoon, TbSun } from "react-icons/tb";
 import { useTheme } from "@/components/ui/ThemeProvider";
 
 const navItems = [
-  { name: 'Work',   href: '/work',   id: 'work',   index: '01' },
-  { name: 'About',  href: '/#about', id: 'about',  index: '02' },
-  { name: 'Skills', href: '/#skills', id: 'skills', index: '03' },
+  { name: 'Work',     href: '/work',      id: 'work',     index: '01' },
+  { name: 'About',    href: '/#about',    id: 'about',    index: '02' },
+  { name: 'Services', href: '/#services', id: 'services', index: '03' },
+  { name: 'Tools',    href: '/#skills',   id: 'skills',   index: '04' },
 ];
 
 const mobileNavItems = [
   ...navItems,
-  { name: 'Contact', href: '/contact', id: 'contact', index: '04' },
+  { name: 'Contact', href: '/contact', id: 'contact', index: '05' },
 ];
 
 function MenuToggleIcon({ open }: { open: boolean }) {
@@ -45,13 +46,13 @@ function ThemeToggleButton() {
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Light mode" : "Dark mode"}
-      className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors duration-300"
+      className="icon-circle w-9 h-9 inline-flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--foreground)]"
     >
       {mounted ? (
         isDark ? (
-          <SunIcon className="w-4 h-4 stroke-[1.5]" />
+          <TbSun className="w-4 h-4" strokeWidth={1.75} />
         ) : (
-          <MoonIcon className="w-4 h-4 stroke-[1.5]" />
+          <TbMoon className="w-4 h-4" strokeWidth={1.75} />
         )
       ) : (
         <span className="w-3.5 h-3.5 rounded-full bg-[var(--muted)]/40" />
@@ -108,10 +109,10 @@ export default function Navigation({ activeSection }: { activeSection?: string }
             />
           </Link>
 
-          {/* Desktop Navigation — simple, scannable */}
+          {/* Desktop Navigation — clean rounded pill container */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-8 lg:gap-10"
+            className="hidden md:flex items-center gap-1 rounded-full bg-[var(--surface)]/75 border border-[var(--border)] px-1.5 py-1"
           >
             {navItems.map((item) => {
               const active = isItemActive(item);
@@ -120,10 +121,10 @@ export default function Navigation({ activeSection }: { activeSection?: string }
                   key={item.name}
                   href={item.href}
                   data-active={active ? "true" : "false"}
-                  className={`editorial-link text-[11px] font-medium uppercase tracking-[0.16em] py-1 transition-colors duration-300 ${
+                  className={`px-4 py-1.5 rounded-full text-[11px] font-medium uppercase tracking-[0.14em] transition-colors duration-250 ${
                     active
-                      ? 'text-[var(--foreground)]'
-                      : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+                      ? 'bg-[var(--background)] text-[var(--foreground)] shadow-sm'
+                      : 'text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--background)]/50'
                   }`}
                 >
                   {item.name}
@@ -137,10 +138,10 @@ export default function Navigation({ activeSection }: { activeSection?: string }
             <ThemeToggleButton />
             <Link
               href="/contact"
-              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-[11px] font-medium uppercase tracking-[0.14em] transition-opacity duration-300 hover:opacity-85"
+              className="group btn-interactive btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-[11px] font-medium uppercase tracking-[0.14em]"
             >
               <span>Let&apos;s collaborate</span>
-              <ArrowUpRightIcon className="w-3.5 h-3.5 stroke-[1.75] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
             </Link>
           </div>
 
@@ -150,7 +151,7 @@ export default function Navigation({ activeSection }: { activeSection?: string }
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors duration-300"
+              className="icon-circle w-9 h-9 inline-flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--foreground)]"
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileMenuOpen}
             >
@@ -219,10 +220,10 @@ export default function Navigation({ activeSection }: { activeSection?: string }
               <Link
                 href="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.16em]"
+                className="group btn-interactive btn-primary w-full inline-flex items-center justify-center gap-2 py-4 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.16em]"
               >
                 <span>Let&apos;s collaborate</span>
-                <ArrowUpRightIcon className="w-4 h-4 stroke-[1.75]" />
+                <TbArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
               </Link>
 
               <div className="flex items-center justify-between text-[11px] font-mono text-[var(--muted)] uppercase tracking-[0.08em]">

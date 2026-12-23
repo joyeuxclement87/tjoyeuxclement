@@ -120,9 +120,125 @@
   }
 
   .editorial-link:hover::after,
+  .editorial-link:focus-visible::after,
   .editorial-link[data-active="true"]::after {
     transform: scaleX(1);
     transform-origin: left;
+  }
+
+  /* ── Reusable Micro-Interaction System ── */
+  .btn-interactive {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 280ms ease,
+      color 280ms ease,
+      opacity 280ms ease;
+    will-change: transform;
+  }
+
+  .btn-interactive::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 155%;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    transition:
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 320ms ease;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .btn-interactive:hover:not(:disabled),
+  .btn-interactive:focus-visible:not(:disabled) {
+    transform: scale(1.035);
+  }
+
+  .btn-interactive:active:not(:disabled) {
+    transform: scale(0.985);
+    transition-duration: 120ms;
+  }
+
+  .btn-interactive:hover:not(:disabled)::before,
+  .btn-interactive:focus-visible:not(:disabled)::before {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  .btn-primary::before {
+    background: color-mix(in srgb, var(--button-fg) 14%, transparent);
+  }
+
+  .btn-secondary::before {
+    background: var(--hover);
+  }
+
+  .icon-circle {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 260ms ease,
+      color 260ms ease;
+    will-change: transform;
+  }
+
+  .icon-circle::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 145%;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    background: var(--hover);
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 260ms ease;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .icon-circle:hover,
+  .icon-circle:focus-visible {
+    transform: scale(1.05);
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
+
+  .icon-circle:active {
+    transform: scale(0.95);
+    transition-duration: 110ms;
+  }
+
+  .icon-circle:hover::before,
+  .icon-circle:focus-visible::before {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  .input-field {
+    transition:
+      border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 240ms ease;
+  }
+
+  .input-field:focus-visible {
+    outline: none;
+    background-color: var(--card);
+    border-color: var(--accent);
+    box-shadow: 0 1px 0 0 var(--accent);
   }
 
   @keyframes loading-progress {

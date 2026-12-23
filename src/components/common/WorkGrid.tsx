@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import type { Project } from "@/types";
 import { CATEGORIES, normalizeCategory } from "@/lib/project-utils";
 import ProjectCard from "@/components/common/ProjectCard";
@@ -25,18 +26,25 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
     [projects, active]
   );
 
+  const single = visible.length === 1;
+
   return (
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
-      <div className="pb-10 sm:pb-12 border-b border-[var(--border)]">
-        <h1 className="font-editorial text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[0.95] tracking-[-0.025em] font-normal">
-          All <em className="italic">work.</em>
-        </h1>
-        <p className="mt-4 max-w-xl text-[1rem] sm:text-[1.0625rem] leading-[1.6] text-[var(--muted)]">
-          The complete portfolio: branding, graphic design, video, motion and web projects.
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 sm:pb-12 border-b border-[var(--border)]">
+        <div>
+          <h1 className="font-editorial text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[0.95] tracking-[-0.025em] font-normal">
+            All <em className="italic">work.</em>
+          </h1>
+          <p className="mt-4 max-w-xl text-[1rem] sm:text-[1.0625rem] leading-[1.6] text-[var(--muted)]">
+            A visual archive across branding, graphic design, video, motion and web experiences.
+          </p>
+        </div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)] shrink-0" role="status" aria-live="polite">
+          {visible.length} {visible.length === 1 ? "project" : "projects"}
         </p>
       </div>
 
-      <div role="group" aria-label="Filter projects by category" className="flex flex-wrap gap-x-7 gap-y-1 py-5">
+      <div role="group" aria-label="Filter projects by category" className="flex flex-wrap gap-2 py-5 border-b border-[var(--border)]">
         {filters.map((f) => {
           const on = active === f;
           return (
@@ -45,26 +53,27 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
               type="button"
               aria-pressed={on}
               onClick={() => setActive(f)}
-              className={`relative py-2 text-[11px] font-mono uppercase tracking-[0.14em] transition-colors duration-300 ${
-                on ? "text-[var(--foreground)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              className={`relative px-4 py-2 rounded-full text-[11px] font-mono uppercase tracking-[0.12em] border transition-colors duration-250 ${
+                on
+                  ? "border-[var(--button-bg)] text-[var(--button-fg)]"
+                  : "border-[var(--border)] bg-[var(--surface)]/50 text-[var(--muted)] hover:text-[var(--foreground)] hover:border-[var(--foreground)]/40"
               }`}
             >
-              {f}
-              <span
-                aria-hidden
-                className={`absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--foreground)] transition-opacity duration-300 ${on ? "opacity-100" : "opacity-0"}`}
-              />
+              {on && (
+                <motion.span
+                  layoutId="work-filter-pill"
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 rounded-full bg-[var(--button-bg)] -z-0"
+                />
+              )}
+              <span className="relative z-10">{f}</span>
             </button>
           );
         })}
       </div>
 
-      <p className="sr-only" role="status" aria-live="polite">
-        {visible.length} {visible.length === 1 ? "project" : "projects"} shown
-      </p>
-
       {visible.length > 0 ? (
-        <div className="mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-12 gap-x-8 lg:gap-x-12 gap-y-14 lg:gap-y-20 items-start">
+        <div className="mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-8 lg:gap-x-12 gap-y-14 lg:gap-y-20 items-start">
           {visible.map((project, i) => {
             const slot = SLOTS[i % SLOTS.length];
             return (
@@ -72,9 +81,10 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
                 key={project.slug}
                 project={project}
                 aspect={slot.aspect}
-                sizes={slot.sizes}
+                respectAspect={true}
+                sizes={single ? "(max-width: 1024px) 100vw, 70vw" : slot.sizes}
                 priority={i < 2}
-                className={`${slot.span} ${slot.offset}`}
+                className={single ? "lg:col-span-8" : `${slot.span} ${slot.offset}`}
               />
             );
           })}

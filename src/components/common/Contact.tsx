@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { socialLinks } from "@/lib/site";
+import { SITE } from "@/lib/site";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const EMAIL = "joyeuxclement87@gmail.com";
+const EMAIL = SITE.email;
 
 const projectTypes = [
   "Graphic design / branding",
@@ -33,7 +33,7 @@ const reveal = {
 const label =
   "block text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2";
 const field =
-  "w-full bg-transparent border-0 border-b border-[var(--border)] py-3 text-lg text-[var(--foreground)] placeholder:text-[var(--muted)]/50 outline-none transition-colors duration-300 hover:border-[var(--foreground)]/40 focus:border-[var(--accent)] focus-visible:shadow-[0_1px_0_0_var(--accent)] rounded-none";
+  "input-field w-full bg-[var(--background)] border border-[var(--border)] rounded-[14px] px-4 py-3.5 text-base text-[var(--foreground)] placeholder:text-[var(--muted)]/60 hover:border-[var(--foreground)]/35";
 
 export default function Contact() {
   const [succeeded, setSucceeded] = useState(false);
@@ -104,7 +104,7 @@ export default function Contact() {
   return (
     <section
       id="contact"
-      className="bg-[var(--background)] text-[var(--foreground)] py-24 sm:py-28 lg:py-36 border-t border-[var(--border)] transition-colors duration-300"
+      className="bg-[var(--surface)]/45 text-[var(--foreground)] py-24 sm:py-28 lg:py-32 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         {/* Intro */}
@@ -112,10 +112,10 @@ export default function Contact() {
           <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--accent)] mb-6">
             04 — Contact
           </p>
-          <h2 className="font-display font-semibold tracking-tighter leading-[0.95] text-5xl sm:text-7xl lg:text-[7.5rem]">
-            Have a project <span className="font-editorial italic font-normal">in mind?</span>
+          <h2 className="font-editorial font-normal tracking-[-0.025em] leading-[0.95] text-[clamp(2.75rem,5.4vw,4.75rem)]">
+            Have a project <em className="italic">in mind?</em>
           </h2>
-          <p className="mt-8 max-w-xl text-lg sm:text-xl text-[var(--secondary)] leading-relaxed">
+          <p className="mt-6 max-w-xl text-[1rem] sm:text-[1.0625rem] text-[var(--muted)] leading-[1.6]">
             Let&apos;s turn your next idea into something worth seeing. Tell me what you&apos;re working on.
           </p>
         </motion.div>
@@ -143,25 +143,7 @@ export default function Contact() {
 
             <div>
               <p className={label}>Location</p>
-              <p className="text-lg">Kigali, Rwanda</p>
-            </div>
-
-            <div>
-              <p className={label}>Elsewhere</p>
-              <ul className="flex flex-wrap gap-x-6 gap-y-1">
-                {socialLinks.map((s) => (
-                  <li key={s.name}>
-                    <a
-                      href={s.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center min-h-11 text-base text-[var(--secondary)] hover:text-[var(--foreground)] hover:-translate-y-0.5 transition-all duration-300"
-                    >
-                      {s.name}&nbsp;<span aria-hidden>↗</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <p className="text-lg">{SITE.location}</p>
             </div>
 
             <div className="inline-flex items-center gap-3 text-sm">
@@ -254,7 +236,7 @@ export default function Contact() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-14 px-10 py-4 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-base font-medium shadow-sm hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                  className="group btn-interactive btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-14 px-10 py-4 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-base font-medium shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {busy ? "Sending…" : "Send project inquiry ↗"}
                 </button>

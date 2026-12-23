@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { WrenchScrewdriverIcon } from "@heroicons/react/24/outline";
+import { TbTool } from "react-icons/tb";
 import {
   SiBlender,
   SiCss,
@@ -19,28 +19,29 @@ import {
 } from "react-icons/si";
 import { VscVscode } from "react-icons/vsc";
 
-function AdobeMark({
-  letters,
-  bg,
-  fg,
-}: {
-  letters: string;
-  bg: string;
-  fg: string;
-}) {
+function AdobeMark({ letters }: { letters: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-4 h-4 shrink-0 rounded-[3px]"
+      className="w-4 h-4 shrink-0"
       aria-hidden="true"
     >
-      <rect width="24" height="24" rx="4" fill={bg} />
+      <rect
+        x="1.5"
+        y="1.5"
+        width="21"
+        height="21"
+        rx="4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
       <text
         x="12"
-        y="16.2"
+        y="15.8"
         textAnchor="middle"
-        fill={fg}
-        fontSize="11.5"
+        fill="currentColor"
+        fontSize="10.5"
         fontWeight="700"
         fontFamily="system-ui, -apple-system, sans-serif"
       >
@@ -54,93 +55,83 @@ interface ToolDef {
   name: string;
   aliases: string[];
   icon: ComponentType<{ className?: string }>;
-  color?: string;
 }
 
 export const KNOWN_TOOLS: ToolDef[] = [
   {
     name: "Adobe Photoshop",
     aliases: ["adobe photoshop", "photoshop", "ps"],
-    icon: () => <AdobeMark letters="Ps" bg="#001E36" fg="#31A8FF" />,
+    icon: () => <AdobeMark letters="Ps" />,
   },
   {
     name: "Adobe Illustrator",
     aliases: ["adobe illustrator", "illustrator", "ai"],
-    icon: () => <AdobeMark letters="Ai" bg="#330000" fg="#FF9A00" />,
+    icon: () => <AdobeMark letters="Ai" />,
   },
   {
     name: "Adobe Premiere Pro",
     aliases: ["adobe premiere pro", "premiere pro", "premiere", "pr"],
-    icon: () => <AdobeMark letters="Pr" bg="#00005B" fg="#9999FF" />,
+    icon: () => <AdobeMark letters="Pr" />,
   },
   {
     name: "Adobe After Effects",
     aliases: ["adobe after effects", "after effects", "ae"],
-    icon: () => <AdobeMark letters="Ae" bg="#00005B" fg="#9999FF" />,
+    icon: () => <AdobeMark letters="Ae" />,
   },
   {
     name: "Adobe InDesign",
     aliases: ["adobe indesign", "indesign", "id"],
-    icon: () => <AdobeMark letters="Id" bg="#49021F" fg="#FF3366" />,
+    icon: () => <AdobeMark letters="Id" />,
   },
   {
     name: "Adobe Lightroom",
     aliases: ["adobe lightroom", "lightroom", "lr"],
-    icon: () => <AdobeMark letters="Lr" bg="#001E36" fg="#31A8FF" />,
+    icon: () => <AdobeMark letters="Lr" />,
   },
   {
     name: "Figma",
     aliases: ["figma"],
     icon: SiFigma,
-    color: "text-[#F24E1E]",
   },
   {
     name: "Blender",
     aliases: ["blender"],
     icon: SiBlender,
-    color: "text-[#EA7600]",
   },
   {
     name: "DaVinci Resolve",
     aliases: ["davinci resolve", "davinci", "resolve"],
     icon: SiDavinciresolve,
-    color: "text-[#FF5F56]",
   },
   {
     name: "Visual Studio Code",
     aliases: ["visual studio code", "vs code", "vscode"],
     icon: VscVscode,
-    color: "text-[#007ACC]",
   },
   {
     name: "HTML",
     aliases: ["html", "html5"],
     icon: SiHtml5,
-    color: "text-[#E34F26]",
   },
   {
     name: "CSS",
     aliases: ["css", "css3"],
     icon: SiCss,
-    color: "text-[#1572B6]",
   },
   {
     name: "JavaScript",
     aliases: ["javascript", "js"],
     icon: SiJavascript,
-    color: "text-[#F7DF1E]",
   },
   {
     name: "TypeScript",
     aliases: ["typescript", "ts"],
     icon: SiTypescript,
-    color: "text-[#3178C6]",
   },
   {
     name: "React",
     aliases: ["react", "reactjs", "react.js"],
     icon: SiReact,
-    color: "text-[#61DAFB]",
   },
   {
     name: "Next.js",
@@ -151,13 +142,11 @@ export const KNOWN_TOOLS: ToolDef[] = [
     name: "Tailwind CSS",
     aliases: ["tailwind css", "tailwind", "tailwindcss"],
     icon: SiTailwindcss,
-    color: "text-[#06B6D4]",
   },
   {
     name: "Supabase",
     aliases: ["supabase"],
     icon: SiSupabase,
-    color: "text-[#3ECF8E]",
   },
   {
     name: "Framer",
@@ -168,19 +157,16 @@ export const KNOWN_TOOLS: ToolDef[] = [
     name: "Webflow",
     aliases: ["webflow"],
     icon: SiWebflow,
-    color: "text-[#146EF5]",
   },
   {
     name: "Node.js",
     aliases: ["node.js", "nodejs", "node"],
     icon: SiNodedotjs,
-    color: "text-[#339933]",
   },
   {
     name: "Git",
     aliases: ["git"],
     icon: SiGit,
-    color: "text-[#F05032]",
   },
 ];
 
@@ -195,15 +181,16 @@ export function ToolIcon({ name }: { name: string }) {
   const match = findTool(name);
   if (!match) {
     return (
-      <WrenchScrewdriverIcon
+      <TbTool
         className="w-4 h-4 shrink-0 text-[var(--muted)]"
+        strokeWidth={1.75}
         aria-hidden="true"
       />
     );
   }
   const Icon = match.icon;
   return (
-    <span className={`inline-flex items-center justify-center shrink-0 ${match.color || ""}`} aria-hidden="true">
+    <span className="inline-flex items-center justify-center shrink-0 text-current" aria-hidden="true">
       <Icon className="w-4 h-4" />
     </span>
   );
@@ -211,7 +198,7 @@ export function ToolIcon({ name }: { name: string }) {
 
 export default function ToolBadge({ name }: { name: string }) {
   return (
-    <span className="inline-flex items-center gap-2 px-3 py-1.5 border border-[var(--border)] bg-[var(--surface)]/60 font-mono text-[11px] text-[var(--foreground)]">
+    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/60 font-mono text-[11px] text-[var(--foreground)]">
       <ToolIcon name={name} />
       <span>{name}</span>
     </span>

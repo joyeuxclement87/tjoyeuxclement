@@ -111,16 +111,17 @@ export default function ProjectGallery({
                     lastTrigger.current = e.currentTarget;
                     setOpen(i);
                   }}
-                  className="group relative block w-full overflow-hidden bg-[var(--surface)] border border-[var(--border)] cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--background)]"
+                  className="group relative block w-full overflow-hidden rounded-[20px] sm:rounded-[24px] bg-[var(--surface)] border border-[var(--border)] cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--background)]"
                   style={{ aspectRatio: ratio(it) }}
                 >
                   <Image
                     src={it.url}
                     alt={it.alt || `${title} — image ${i + 1}`}
                     fill
+                    quality={90}
                     loading="lazy"
                     sizes={layout === "web" ? "(max-width: 1440px) 100vw, 1440px" : layout === "social" ? "(max-width: 1024px) 50vw, 33vw" : "(max-width: 768px) 100vw, 50vw"}
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                    className={`${(layout === "graphic" || layout === "social") && !(it.width && it.height) ? "object-contain" : "object-cover"} transition-transform duration-700 ease-out group-hover:scale-[1.02]`}
                   />
                 </button>
               )}
@@ -166,8 +167,8 @@ export default function ProjectGallery({
             <p className="text-sm text-[var(--muted)] min-h-5">{current.caption}</p>
             {imageIdx.length > 1 && (
               <div className="flex gap-2 shrink-0">
-                <button type="button" aria-label="Previous image" onClick={() => step(-1)} className="w-11 h-11 rounded-full border border-[var(--border)] hover:border-[var(--foreground)] transition-colors">←</button>
-                <button type="button" aria-label="Next image" onClick={() => step(1)} className="w-11 h-11 rounded-full border border-[var(--border)] hover:border-[var(--foreground)] transition-colors">→</button>
+                <button type="button" aria-label="Previous image" onClick={() => step(-1)} className="icon-circle w-11 h-11 rounded-full border border-[var(--border)]">←</button>
+                <button type="button" aria-label="Next image" onClick={() => step(1)} className="icon-circle w-11 h-11 rounded-full border border-[var(--border)]">→</button>
               </div>
             )}
           </div>

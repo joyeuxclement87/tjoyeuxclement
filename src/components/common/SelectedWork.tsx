@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TbArrowUpRight } from "react-icons/tb";
 import type { Project } from "@/types";
 import ProjectCard from "@/components/common/ProjectCard";
 import ProjectsNotice from "@/components/common/ProjectsNotice";
@@ -14,31 +15,33 @@ const SLOTS = [
 
 export default function SelectedWork({ projects, status = "ok" }: { projects: Project[]; status?: ProjectsStatus }) {
   const items = projects.slice(0, 4);
+  const single = items.length === 1;
 
   return (
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 border-b border-[var(--border)] transition-colors duration-300"
+      className="bg-[var(--surface)]/45 text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 sm:pb-12 border-b border-[var(--border)]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-xl">
             <h2
               id="work-heading"
-              className="font-editorial text-[clamp(2.75rem,5.4vw,4.75rem)] leading-[0.95] tracking-[-0.025em] font-normal"
+              className="font-editorial text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.96] tracking-[-0.025em] font-normal"
             >
-              Selected <em className="italic">work.</em>
+              Recent <em className="italic">projects</em>
             </h2>
-            <p className="mt-4 text-[1rem] sm:text-[1.0625rem] leading-[1.6] text-[var(--muted)]">
-              A collection of ideas, visuals and experiences brought to life.
-            </p>
           </div>
           <Link
             href="/work"
-            className="editorial-link self-start md:self-auto gap-2 py-2 text-[11px] font-medium uppercase tracking-[0.16em] shrink-0"
+            className="group btn-interactive btn-secondary self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--foreground)] shrink-0"
           >
-            View all work ↗
+            <span>View all projects</span>
+            <TbArrowUpRight
+              className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              strokeWidth={1.75}
+            />
           </Link>
         </div>
 
@@ -51,8 +54,10 @@ export default function SelectedWork({ projects, status = "ok" }: { projects: Pr
                   key={project.slug}
                   project={project}
                   aspect={slot.aspect}
-                  sizes={slot.sizes}
-                  className={`${slot.span} ${slot.offset}`}
+                  respectAspect={true}
+                  sizes={single ? "(max-width: 1024px) 100vw, 70vw" : slot.sizes}
+                  priority={i === 0}
+                  className={single ? "lg:col-span-8" : `${slot.span} ${slot.offset}`}
                 />
               );
             })}

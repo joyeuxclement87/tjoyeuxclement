@@ -4,27 +4,9 @@ import { motion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
+import { TbArrowUpRight } from "react-icons/tb";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-const disciplines = [
-  {
-    index: "01",
-    title: "Graphic design",
-    description: "Visual identities, branding, advertising creatives and digital graphics.",
-  },
-  {
-    index: "02",
-    title: "Video and motion",
-    description: "Video editing, motion graphics, visual storytelling and content production.",
-  },
-  {
-    index: "03",
-    title: "Digital experiences",
-    description: "Website design, frontend development and creative digital solutions.",
-  },
-];
 
 const reveal = {
   initial: { opacity: 0, y: 20 },
@@ -44,7 +26,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 border-b border-[var(--border)] transition-colors duration-300"
+      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 xl:gap-24 items-start">
@@ -55,7 +37,7 @@ export default function About() {
             transition={{ duration: 0.9, ease: EASE }}
             className="lg:col-span-5 w-full max-w-[460px] lg:max-w-none lg:sticky lg:top-28"
           >
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--surface)] border border-[var(--border)]">
+            <div className="relative aspect-[7/8] w-full overflow-hidden rounded-[24px] bg-[var(--surface)]">
               <motion.div
                 style={{ y: imageY }}
                 className="absolute inset-x-0 -inset-y-[6%]"
@@ -110,68 +92,39 @@ export default function About() {
 
             <motion.div
               {...reveal}
-              transition={{ duration: 0.7, delay: 0.18, ease: EASE }}
+              transition={{ duration: 0.7, delay: 0.16, ease: EASE }}
               className="mt-6 max-w-xl space-y-4 text-[1rem] leading-[1.7] text-[var(--muted)]"
             >
               <p>
-                I work across branding, print, posters, video and the web, making
-                work that is clean, structured and easy to understand.
+                Working across branding, print, video and the web, I focus on
+                turning ideas into visuals that communicate clearly and look
+                intentional.
               </p>
               <p>
-                Whether it&apos;s a logo, a poster or a complex website, I make
-                sure every detail serves a purpose.
+                Whether it&apos;s a brand identity, a campaign film or a website,
+                every detail is built to serve a clear purpose.
               </p>
             </motion.div>
 
-            {/* Creative philosophy */}
-            <motion.blockquote
-              {...reveal}
-              transition={{ duration: 0.7, delay: 0.24, ease: EASE }}
-              className="mt-10 pl-5 border-l border-[var(--accent-dot)] max-w-xl"
-            >
-              <p className="font-editorial italic text-[1.35rem] sm:text-[1.5rem] leading-[1.3] text-[var(--foreground)]">
-                &ldquo;Turn ideas into visuals that communicate clearly and look
-                intentional.&rdquo;
-              </p>
-              <footer className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                How I approach every project
-              </footer>
-            </motion.blockquote>
-
-            {/* Disciplines */}
-            <ul className="mt-14 border-t border-[var(--border)]">
-              {disciplines.map((item, i) => (
-                <motion.li
-                  key={item.index}
-                  {...reveal}
-                  transition={{ duration: 0.6, delay: 0.05 + i * 0.08, ease: EASE }}
-                  className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[3rem_14rem_1fr] gap-x-4 gap-y-1 py-6 border-b border-[var(--border)] items-baseline"
-                >
-                  <span className="font-mono text-[11px] tracking-widest text-[var(--accent)]">
-                    {item.index}
-                  </span>
-                  <h3 className="font-editorial text-[1.6rem] leading-[1.1] tracking-[-0.015em] text-[var(--foreground)]">
-                    {item.title}
-                  </h3>
-                  <p className="col-start-2 sm:col-start-3 text-[0.9375rem] leading-[1.6] text-[var(--muted)]">
-                    {item.description}
-                  </p>
-                </motion.li>
-              ))}
-            </ul>
-
-            {/* Contact CTA (no dedicated About page exists yet) */}
+            {/* Work & Contact CTAs */}
             <motion.div
               {...reveal}
-              transition={{ duration: 0.6, delay: 0.1, ease: EASE }}
-              className="mt-10"
+              transition={{ duration: 0.6, delay: 0.22, ease: EASE }}
+              className="mt-10 flex flex-wrap items-center gap-6"
             >
               <Link
-                href="/contact"
+                href="/work"
                 className="group editorial-link gap-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--foreground)]"
               >
-                <span>Let&apos;s collaborate</span>
-                <ArrowUpRightIcon className="w-3.5 h-3.5 stroke-[1.75] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span>View my work</span>
+                <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
+              </Link>
+              <Link
+                href="/contact"
+                className="group editorial-link gap-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] hover:text-[var(--foreground)]"
+              >
+                <span>Get in touch</span>
+                <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
               </Link>
             </motion.div>
           </div>

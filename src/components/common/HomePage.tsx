@@ -8,21 +8,19 @@ import type { Project } from '@/types';
 import type { ProjectsStatus } from '@/lib/projects';
 import About from '@/components/common/About';
 import Skills from '@/components/common/Skills';
-import Approach from '@/components/common/Approach';
 import Services from '@/components/common/Projects';
 import Contact from '@/components/common/Contact';
 import Footer from '@/layout/Footer';
 import FloatingActions from '@/components/ui/FloatingActions';
 
-const SECTIONS = ['home', 'work', 'about', 'services', 'skills', 'approach', 'contact'];
+const SECTIONS = ['home', 'work', 'about', 'services', 'skills', 'contact'];
 
 export default function HomePage({
   featured,
-  allProjects,
   status,
 }: {
   featured: Project[];
-  allProjects: Project[];
+  allProjects?: Project[];
   status: ProjectsStatus;
 }) {
   const [activeSection, setActiveSection] = useState('home');
@@ -63,9 +61,8 @@ export default function HomePage({
         </section>
         <SelectedWork projects={featured} status={status} />
         <About />
-        <Services projects={allProjects} />
+        <Services />
         <Skills />
-        <Approach />
         <Contact />
       </main>
 

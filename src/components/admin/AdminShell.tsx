@@ -4,20 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bars3Icon,
-  XMarkIcon,
-  ArrowUpRightIcon,
-  ArrowRightStartOnRectangleIcon,
-  PlusIcon,
-  Squares2X2Icon,
-  FolderIcon,
-} from "@heroicons/react/24/outline";
+  TbMenu2,
+  TbX,
+  TbArrowUpRight,
+  TbLogout,
+  TbPlus,
+  TbLayoutGrid,
+  TbFolder,
+} from "react-icons/tb";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 const navItems = [
-  { name: "Overview", href: "/admin", icon: Squares2X2Icon, exact: true },
-  { name: "Projects", href: "/admin/projects", icon: FolderIcon, exact: false },
-  { name: "New project", href: "/admin/projects/new", icon: PlusIcon, exact: true },
+  { name: "Overview", href: "/admin", icon: TbLayoutGrid, exact: true },
+  { name: "Projects", href: "/admin/projects", icon: TbFolder, exact: false },
+  { name: "New project", href: "/admin/projects/new", icon: TbPlus, exact: true },
 ];
 
 export default function AdminShell({
@@ -74,7 +74,7 @@ export default function AdminShell({
             aria-label="Close navigation"
             className="lg:hidden p-2 text-[var(--muted)] hover:text-[var(--foreground)]"
           >
-            <XMarkIcon className="w-5 h-5" />
+            <TbX className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
@@ -93,7 +93,7 @@ export default function AdminShell({
                     : "border-transparent text-[var(--secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover)]"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 <span>{item.name}</span>
               </Link>
             );
@@ -109,7 +109,7 @@ export default function AdminShell({
           className="flex items-center justify-between px-3.5 py-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--border)] transition-colors"
         >
           <span>View live site</span>
-          <ArrowUpRightIcon className="w-3.5 h-3.5" />
+          <TbArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
         </Link>
 
         <div className="px-1">
@@ -127,7 +127,7 @@ export default function AdminShell({
           disabled={signingOut}
           className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-[var(--secondary)] hover:text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors disabled:opacity-60"
         >
-          <ArrowRightStartOnRectangleIcon className="w-4 h-4" />
+          <TbLogout className="w-4 h-4" strokeWidth={1.75} />
           <span>{signingOut ? "Signing out…" : "Sign out"}</span>
         </button>
       </div>
@@ -147,7 +147,7 @@ export default function AdminShell({
           aria-label="Open navigation"
           className="p-2 border border-[var(--border)]"
         >
-          <Bars3Icon className="w-5 h-5" />
+          <TbMenu2 className="w-5 h-5" strokeWidth={1.75} />
         </button>
       </header>
 
