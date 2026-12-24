@@ -32,7 +32,7 @@ export default function ProjectCard({
   const imageWidth = project.imageWidth && project.imageWidth > 0 ? project.imageWidth : 1200;
   const imageHeight = project.imageHeight && project.imageHeight > 0 ? project.imageHeight : 900;
   const articleClass = featuredSize
-    ? "block w-full max-w-[min(100%,900px)] mx-auto mb-14"
+    ? "block w-full max-w-[min(100%,900px)] mx-auto"
     : className;
 
   return (

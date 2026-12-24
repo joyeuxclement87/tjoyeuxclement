@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import type { Project } from "@/types";
 import { CATEGORIES, normalizeCategory } from "@/lib/project-utils";
@@ -8,13 +8,83 @@ import ProjectCard from "@/components/common/ProjectCard";
 import ProjectsNotice from "@/components/common/ProjectsNotice";
 import type { ProjectsStatus } from "@/lib/projects";
 
+type GallerySegment =
+  | { type: "masonry"; projects: Project[] }
+  | { type: "featured"; project: Project };
+
+const subscribeToViewport = (callback: () => void) => {
+  window.addEventListener("resize", callback);
+  return () => window.removeEventListener("resize", callback);
+};
+
+const getViewportWidth = () => window.innerWidth;
+const getServerViewportWidth = () => 0;
+
+function splitIntoColumns<T>(items: T[], requestedColumns: number): T[][] {
+  const columnCount = Math.min(items.length, requestedColumns);
+
+  return Array.from({ length: columnCount }, (_, columnIndex) => {
+    const start = Math.floor((columnIndex * items.length) / columnCount);
+    const end = Math.floor(((columnIndex + 1) * items.length) / columnCount);
+    return items.slice(start, end);
+  });
+}
+
+function createGallerySegments(projects: Project[]): GallerySegment[] {
+  const segments: GallerySegment[] = [];
+  let masonryProjects: Project[] = [];
+
+  for (const project of projects) {
+    if (project.displaySize === "featured") {
+      if (masonryProjects.length > 0) {
+        segments.push({ type: "masonry", projects: masonryProjects });
+        masonryProjects = [];
+      }
+
+      segments.push({ type: "featured", project });
+    } else {
+      masonryProjects.push(project);
+    }
+  }
+
+  if (masonryProjects.length > 0) {
+    segments.push({ type: "masonry", projects: masonryProjects });
+  }
+
+  return segments;
+}
+
 export default function WorkGrid({ projects, status = "ok" }: { projects: Project[]; status?: ProjectsStatus }) {
   const [active, setActive] = useState<string>("All");
+  const viewportWidth = useSyncExternalStore(
+    subscribeToViewport,
+    getViewportWidth,
+    getServerViewportWidth
+  );
+  const columnCount = viewportWidth >= 1280 ? 3 : viewportWidth >= 768 ? 2 : 1;
   const filters = ["All", ...CATEGORIES];
 
   const visible = useMemo(
     () => (active === "All" ? projects : projects.filter((p) => normalizeCategory(p) === active)),
     [projects, active]
+  );
+  const segments = useMemo(() => createGallerySegments(visible), [visible]);
+  const priorityProjects = new Set(visible.slice(0, 2).map((project) => project.slug));
+
+  const renderProject = (project: Project) => (
+    <ProjectCard
+      key={project.slug}
+      project={project}
+      sizes={
+        project.displaySize === "featured"
+          ? "(max-width: 768px) 100vw, 900px"
+          : "(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+      }
+      priority={priorityProjects.has(project.slug)}
+      editorial
+      featuredSize={project.displaySize === "featured"}
+      className="w-full"
+    />
   );
 
   return (
@@ -62,22 +132,28 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
       </div>
 
       {visible.length > 0 ? (
-        <div className="mt-10 sm:mt-14 columns-1 md:columns-2 xl:columns-3 gap-x-8 lg:gap-x-12">
-          {visible.map((project, i) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              sizes={
-                project.displaySize === "featured"
-                  ? "(max-width: 768px) 100vw, 900px"
-                  : "(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-              }
-              priority={i < 2}
-              editorial
-              featuredSize={project.displaySize === "featured"}
-              className="mb-14 inline-block w-full break-inside-avoid align-top"
-            />
-          ))}
+        <div className="mt-10 sm:mt-14 flex flex-col gap-14">
+          {segments.map((segment, index) => {
+            if (segment.type === "featured") {
+              return <div key={segment.project.slug}>{renderProject(segment.project)}</div>;
+            }
+
+            const columns = splitIntoColumns(segment.projects, columnCount);
+
+            return (
+              <div
+                key={`masonry-${index}`}
+                className="grid items-start gap-x-8 lg:gap-x-12"
+                style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
+              >
+                {columns.map((column, columnIndex) => (
+                  <div key={columnIndex} className="flex min-w-0 flex-col gap-14">
+                    {column.map(renderProject)}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <ProjectsNotice status={projects.length === 0 ? status : "ok"} filtered={projects.length > 0} />
