@@ -54,7 +54,7 @@ export default function Skills() {
                 {g.items.map((item) => (
                   <li
                     key={item}
-                    className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-[12px] bg-[var(--surface)]/70 text-[0.9375rem] text-[var(--foreground)]"
+                    className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)]/70 px-4 py-2.5 text-[0.9375rem] text-[var(--foreground)]"
                   >
                     <ToolIcon name={item} />
                     <span>{item}</span>

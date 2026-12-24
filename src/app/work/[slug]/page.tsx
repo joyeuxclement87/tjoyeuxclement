@@ -12,8 +12,12 @@ import ToolBadge from "@/components/ui/ToolBadge";
 import ProjectCard from "@/components/common/ProjectCard";
 import ProjectGallery from "@/components/project/ProjectGallery";
 import VideoPlayer from "@/components/project/VideoPlayer";
-import type { Project } from "@/types";
+import type { Project, ProjectImage } from "@/types";
 import { SITE, SITE_URL } from "@/lib/site";
+import {
+  ProjectImageLightboxProvider,
+  ProjectImageTrigger,
+} from "@/components/project/ProjectImageLightbox";
 
 export const revalidate = 60;
 
@@ -44,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 const label = "font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]";
 const pill =
-  "btn-interactive inline-flex items-center gap-2 px-5 py-3 min-h-11 rounded-[12px] text-[11px] font-medium uppercase tracking-[0.14em]";
+  "btn-interactive inline-flex items-center gap-2 rounded-full px-5 py-3 min-h-11 text-[11px] font-medium uppercase tracking-[0.14em]";
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -66,11 +70,15 @@ function InfoRow({ title, children }: { title: string; children: React.ReactNode
 }
 
 function Cover({ project, category }: { project: Project; category: string }) {
-  const known = !!(project.imageWidth && project.imageHeight);
+  const known = !!(
+    project.imageWidth && project.imageWidth > 0 &&
+    project.imageHeight && project.imageHeight > 0
+  );
   const portrait = known && project.imageHeight! > project.imageWidth! * 1.1;
   const canonical = normalizeCategory(project);
   const isWeb = canonical === "Web design";
-  const isPosterOrSocial = canonical === "Graphic design" || canonical === "Social media design";
+  const imageWidth = known ? project.imageWidth! : 1200;
+  const imageHeight = known ? project.imageHeight! : 900;
 
   return (
     <div
@@ -88,20 +96,17 @@ function Cover({ project, category }: { project: Project; category: string }) {
           <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]" />
         </div>
       )}
-      <div
-        className="relative w-full"
-        style={{ aspectRatio: known ? `${project.imageWidth} / ${project.imageHeight}` : "16 / 10" }}
-      >
-        <Image
-          src={project.image}
-          alt={project.imageAlt || `${project.title} — ${category}`}
-          fill
-          priority
-          quality={92}
-          sizes="(max-width: 1440px) 100vw, 1440px"
-          className={isPosterOrSocial && !known ? "object-contain" : "object-cover"}
-        />
-      </div>
+      <Image
+        src={project.image}
+        alt={project.imageAlt || `${project.title} — ${category}`}
+        width={imageWidth}
+        height={imageHeight}
+        priority
+        quality={92}
+        sizes="(max-width: 1440px) 100vw, 1440px"
+        style={{ width: "100%", height: "auto" }}
+        className="block h-auto w-full object-contain"
+      />
     </div>
   );
 }
@@ -136,11 +141,47 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
   const intro = project.line || project.description;
   // Longer description is only shown as an overview when a short intro also exists.
   const overview = project.line && project.description ? project.description : undefined;
-  const heroVideo = layout === "video" && project.videoUrl ? project.videoUrl : undefined;
+  const coverVideo = project.videos?.find(
+    (video) => video.thumbnail && video.thumbnail === project.image
+  );
+  const heroVideo =
+    coverVideo ??
+    (layout === "video" && project.videoUrl
+      ? {
+          url: project.videoUrl,
+          title: `${project.title} — video`,
+          thumbnail: project.image || undefined,
+          width: project.imageWidth,
+          height: project.imageHeight,
+        }
+      : undefined);
   // For other layouts a single videoUrl is shown within the gallery.
   const galleryVideos = [
-    ...(!heroVideo && project.videoUrl ? [{ url: project.videoUrl, title: `${project.title} — video` }] : []),
-    ...(project.videos ?? []),
+    ...(!heroVideo && project.videoUrl ? [{
+      url: project.videoUrl,
+      title: `${project.title} — video`,
+      thumbnail: project.image || undefined,
+      width: project.imageWidth,
+      height: project.imageHeight,
+    }] : []),
+    ...(project.videos ?? []).filter((video) => video.url !== heroVideo?.url),
+  ];
+  const lightboxImages: ProjectImage[] = [
+    ...(project.image && !heroVideo
+      ? [{
+          url: project.image,
+          alt: project.imageAlt,
+          width: project.imageWidth,
+          height: project.imageHeight,
+        }]
+      : []),
+    ...[...(project.images ?? [])]
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .filter(
+        (image, index, list) =>
+          (!!heroVideo || image.url !== project.image) &&
+          list.findIndex((candidate) => candidate.url === image.url) === index
+      ),
   ];
   const hasLinks = !!(project.liveUrl || (project.caseStudyUrl && project.caseStudyUrl !== "#") || (project.type === "pdf" && project.pdfUrl));
   const hasGallery = (project.images?.length ?? 0) + galleryVideos.length > 0;
@@ -168,6 +209,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
+        <ProjectImageLightboxProvider images={lightboxImages} title={project.title}>
         <article className="page-enter max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 py-12 sm:py-16 lg:py-20">
           <Link href="/work" className="editorial-link py-2 text-[11px] font-medium uppercase tracking-[0.16em]">
             ← All work
@@ -228,9 +270,21 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           {/* 3 · Main presentation (adapts to project type) */}
           <div className="mt-10 sm:mt-12">
             {heroVideo ? (
-              <VideoPlayer url={heroVideo} title={`${project.title} — video`} poster={project.image} />
+              <VideoPlayer
+                url={heroVideo.url}
+                title={heroVideo.title || `${project.title} — video`}
+                poster={heroVideo.thumbnail || project.image}
+                width={heroVideo.width || project.imageWidth}
+                height={heroVideo.height || project.imageHeight}
+                priority
+              />
             ) : project.image ? (
-              <Cover project={project} category={category} />
+              <ProjectImageTrigger
+                src={project.image}
+                label={`View image full size: ${project.imageAlt || project.title}`}
+              >
+                <Cover project={project} category={category} />
+              </ProjectImageTrigger>
             ) : null}
           </div>
 
@@ -320,8 +374,6 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                   <ProjectCard
                     key={item.slug}
                     project={item}
-                    aspect="aspect-[4/3]"
-                    respectAspect={true}
                     sizes="(max-width: 768px) 100vw, 50vw"
                   />
                 ))}
@@ -362,6 +414,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </Link>
           </div>
         </article>
+        </ProjectImageLightboxProvider>
       </main>
       <Footer />
     </div>

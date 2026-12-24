@@ -101,10 +101,13 @@ export default function ProjectsManager({
       const supabase = createSupabaseBrowserClient();
 
       // Collect storage paths belonging to this project (ignore external http URLs)
-      const pathsToRemove = [
+      const pathsToRemove = [...new Set([
         project.cover_image_path,
-        ...(project.project_media ?? []).map((m) => m.media_path),
-      ].filter((p): p is string => Boolean(p) && !/^https?:\/\//i.test(p!));
+        ...(project.project_media ?? []).flatMap((m) => [m.media_path, m.thumbnail_path]),
+      ])].filter(
+        (p): p is string =>
+          Boolean(p) && !/^https?:\/\//i.test(p!) && !p!.startsWith("google-drive:")
+      );
 
       const { error } = await supabase.from("projects").delete().eq("id", project.id);
       if (error) throw error;
@@ -199,7 +202,7 @@ export default function ProjectsManager({
           {projects.length === 0 && (
             <Link
               href="/admin/projects/new"
-              className="mt-4 inline-flex items-center px-5 py-2.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em]"
+              className="btn-interactive btn-primary mt-4 inline-flex items-center rounded-full bg-[var(--button-bg)] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
             >
               + Add project
             </Link>
@@ -273,7 +276,7 @@ export default function ProjectsManager({
                     onClick={() => toggleField(project, "featured")}
                     title={project.featured ? "Remove from homepage featured" : "Feature on homepage"}
                     aria-label={project.featured ? `Unfeature ${project.title}` : `Feature ${project.title}`}
-                    className="p-2 border border-[var(--border)] hover:border-[var(--foreground)] transition-colors disabled:opacity-50"
+                    className="icon-circle inline-flex w-11 h-11 items-center justify-center rounded-full border border-[var(--border)] disabled:opacity-50"
                   >
                     {project.featured ? (
                       <TbStarFilled className="w-4 h-4 text-[var(--accent)]" />
@@ -286,14 +289,14 @@ export default function ProjectsManager({
                     type="button"
                     disabled={busy}
                     onClick={() => toggleField(project, "published")}
-                    className="px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em] border border-[var(--border)] hover:border-[var(--foreground)] transition-colors disabled:opacity-50"
+                    className="btn-interactive btn-secondary rounded-full border border-[var(--border)] px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em] disabled:opacity-50"
                   >
                     {project.published ? "Unpublish" : "Publish"}
                   </button>
 
                   <Link
                     href={`/admin/projects/${project.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em] border border-[var(--border)] hover:border-[var(--foreground)] transition-colors"
+                    className="btn-interactive btn-secondary inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em]"
                   >
                     <TbEdit className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Edit</span>
@@ -306,7 +309,7 @@ export default function ProjectsManager({
                       rel="noopener noreferrer"
                       title="View live page"
                       aria-label={`View ${project.title} live`}
-                      className="p-2 border border-[var(--border)] hover:border-[var(--foreground)] transition-colors"
+                      className="icon-circle inline-flex w-11 h-11 items-center justify-center rounded-full border border-[var(--border)]"
                     >
                       <TbArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
                     </Link>
@@ -318,7 +321,7 @@ export default function ProjectsManager({
                     onClick={() => setConfirmDelete(project)}
                     aria-label={`Delete ${project.title}`}
                     title="Delete project"
-                    className="p-2 border border-[var(--border)] text-red-600 dark:text-red-400 hover:border-red-500 transition-colors disabled:opacity-50"
+                    className="btn-interactive inline-flex w-11 h-11 items-center justify-center rounded-full border border-[var(--border)] text-red-600 hover:border-red-500 dark:text-red-400 disabled:opacity-50"
                   >
                     <TbTrash className="w-4 h-4" strokeWidth={1.75} />
                   </button>
@@ -349,7 +352,7 @@ export default function ProjectsManager({
                 type="button"
                 disabled={!!busyId}
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] hover:border-[var(--foreground)]"
+                className="btn-interactive btn-secondary rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]"
               >
                 Cancel
               </button>
@@ -357,7 +360,7 @@ export default function ProjectsManager({
                 type="button"
                 disabled={!!busyId}
                 onClick={() => handleDelete(confirmDelete)}
-                className="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
+                className="btn-interactive btn-primary rounded-full bg-red-600 px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] text-white hover:bg-red-700 disabled:opacity-60"
               >
                 {busyId === confirmDelete.id ? "Deleting…" : "Confirm delete"}
               </button>

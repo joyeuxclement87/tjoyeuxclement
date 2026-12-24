@@ -7,17 +7,17 @@ import { normalizeCategory } from "@/lib/project-utils";
 /** Large artwork frame + minimal metadata. Entire card links to the project page. */
 export default function ProjectCard({
   project,
-  aspect = "aspect-[4/3]",
-  respectAspect = false,
   sizes = "(max-width: 768px) 100vw, 50vw",
   priority = false,
+  editorial = false,
+  featuredSize = false,
   className = "",
 }: {
   project: Project;
-  aspect?: string;
-  respectAspect?: boolean;
   sizes?: string;
   priority?: boolean;
+  editorial?: boolean;
+  featuredSize?: boolean;
   className?: string;
 }) {
   const category = project.displayCategory || normalizeCategory(project);
@@ -29,18 +29,29 @@ export default function ProjectCard({
     canonical === "Motion graphics";
   const isPdf = project.type === "pdf";
   const isWeb = canonical === "Web design";
-  const isPosterOrSocial = canonical === "Graphic design" || canonical === "Social media design";
-  const hasNaturalAspect = respectAspect && project.imageWidth && project.imageHeight;
-  const fitClass = isPosterOrSocial && !hasNaturalAspect ? "object-contain" : "object-cover";
+  const imageWidth = project.imageWidth && project.imageWidth > 0 ? project.imageWidth : 1200;
+  const imageHeight = project.imageHeight && project.imageHeight > 0 ? project.imageHeight : 900;
+  const articleClass = featuredSize
+    ? "block w-full max-w-[min(100%,900px)] mx-auto mb-14"
+    : className;
 
   return (
-    <article className={`group ${className}`}>
+    <article
+      className={`group ${articleClass}`}
+      style={featuredSize ? { columnSpan: "all" } : undefined}
+    >
       <Link
         href={`/work/${project.slug}`}
         className="block outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--background)]"
       >
-        <div className="overflow-hidden rounded-[18px] sm:rounded-[20px] bg-[var(--surface)] border border-[var(--border)] transition-colors duration-300 group-hover:border-[var(--foreground)]/30">
-          {isWeb && (
+        <div
+          className={`overflow-hidden rounded-[18px] sm:rounded-[20px] ${
+            editorial
+              ? ""
+              : "bg-[var(--surface)] border border-[var(--border)] transition-colors duration-300 group-hover:border-[var(--foreground)]/30"
+          }`}
+        >
+          {isWeb && !editorial && (
             <div
               aria-hidden="true"
               className="flex items-center gap-1.5 px-3.5 py-2 border-b border-[var(--border)] bg-[var(--background)]"
@@ -51,31 +62,32 @@ export default function ProjectCard({
             </div>
           )}
 
-          <div
-            className={`relative w-full ${hasNaturalAspect ? "" : aspect} overflow-hidden`}
-            style={hasNaturalAspect ? { aspectRatio: `${project.imageWidth} / ${project.imageHeight}` } : undefined}
-          >
+          <div className="relative w-full overflow-hidden">
             {project.image ? (
               <Image
                 src={project.image}
                 alt={project.imageAlt || `${project.title} — ${category}`}
-                fill
+                width={imageWidth}
+                height={imageHeight}
                 quality={90}
                 loading={priority ? undefined : "lazy"}
                 sizes={sizes}
                 priority={priority}
-                className={`${fitClass} transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] group-focus-visible:scale-[1.03]`}
+                style={{ width: "100%", height: "auto" }}
+                className="block h-auto w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center p-8 text-center">
+              <div className="w-full min-h-64 flex items-center justify-center p-8 text-center">
                 <span className="font-editorial text-3xl text-[var(--foreground)]/70">{project.title}</span>
               </div>
             )}
 
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 transition-opacity duration-350 group-hover:opacity-100 group-focus-visible:opacity-100"
-            />
+            {!editorial && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 transition-opacity duration-350 group-hover:opacity-100 group-focus-visible:opacity-100"
+              />
+            )}
 
             {isVideo && (
               <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--background)]/90 text-[var(--foreground)] border border-[var(--border)] font-mono text-[10px] uppercase tracking-[0.14em]">
@@ -108,6 +120,9 @@ export default function ProjectCard({
             )}
           </div>
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5">{category}</p>
+          {editorial && project.line && (
+            <p className="mt-1 text-sm leading-[1.55] text-[var(--muted)]">{project.line}</p>
+          )}
         </div>
       </Link>
     </article>

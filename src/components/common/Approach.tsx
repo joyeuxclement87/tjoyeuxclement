@@ -10,7 +10,7 @@ export default function Approach() {
     <section
       id="approach"
       aria-labelledby="approach-heading"
-      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
+      className="bg-[var(--surface-soft)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 pb-10 sm:pb-12 border-b border-[var(--border)]">

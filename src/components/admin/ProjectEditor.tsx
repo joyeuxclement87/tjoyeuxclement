@@ -7,13 +7,18 @@ import {
   TbArrowUp,
   TbArrowDown,
   TbPhoto,
+  TbVideo,
   TbTrash,
   TbArrowUpRight,
 } from "react-icons/tb";
 import { CATEGORIES, slugify } from "@/lib/project-utils";
+import { getGoogleDriveFileId } from "@/lib/google-drive";
+import { resolveProjectCoverPath } from "@/lib/project-media";
 import { KNOWN_TOOLS, ToolIcon } from "@/components/ui/ToolBadge";
+import VideoPlayer from "@/components/project/VideoPlayer";
 import { BUCKET, storageUrl, type ProjectRow } from "@/lib/supabase";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { googleDrivePreviewUrl } from "@/lib/google-drive";
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -27,9 +32,16 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 interface GalleryDraft {
   uid: string;
   id?: string; // existing project_media.id
-  media_path: string; // existing storage path, or "" if pending file
+  media_type: "image" | "video";
+  media_path: string;
   file?: File;
   previewUrl: string;
+  video_provider: string | null;
+  video_id: string | null;
+  videoInput: string;
+  thumbnail_path: string | null;
+  thumbnailFile?: File;
+  thumbnailPreviewUrl: string;
   alt_text: string;
   caption: string;
   width: number | null;
@@ -71,6 +83,73 @@ function safeFileName(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "image";
 }
 
+function isStoragePath(path: string | null | undefined): path is string {
+  return typeof path === "string" && path.length > 0 && !/^https?:\/\//i.test(path) && !path.startsWith("google-drive:");
+}
+
+function getInitialCoverMediaUid(project?: ProjectRow): string {
+  const coverPath = project?.cover_image_path;
+  const media = project?.project_media ?? [];
+  return (
+    (coverPath
+      ? media.find((item) =>
+          item.media_type === "video"
+            ? item.thumbnail_path === coverPath
+            : item.media_path === coverPath
+        )?.id
+      : undefined) || ""
+  );
+}
+
+function getDefaultVideoCoverUid(project?: ProjectRow): string {
+  const media = project?.project_media ?? [];
+  if (!media.some((item) => item.media_type === "image")) {
+    return media.find((item) => item.media_type === "video" && item.thumbnail_path)?.id || "";
+  }
+  return "";
+}
+
+async function optimizeDriveThumbnail(source: Blob, fileId: string): Promise<File> {
+  const bitmap = await createImageBitmap(source);
+  const scale = Math.min(1, 1280 / bitmap.width, 1280 / bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("Could not prepare the video thumbnail.");
+  }
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const optimized = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/webp", 0.84)
+  );
+  if (!optimized) throw new Error("Could not encode the video thumbnail as WebP.");
+  const contentType = optimized.type || "image/png";
+  if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
+    throw new Error("The browser returned an unsupported image format for the thumbnail.");
+  }
+  const extension = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
+  return new File([optimized], `drive-${fileId}-thumbnail.${extension}`, { type: contentType });
+}
+
+async function fetchDriveThumbnail(fileId: string): Promise<File | null> {
+  const response = await fetch(`/api/admin/drive-thumbnail?fileId=${encodeURIComponent(fileId)}`, {
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error || "Could not retrieve the Google Drive thumbnail.");
+  }
+  const thumbnail = await optimizeDriveThumbnail(await response.blob(), fileId);
+  const validationError = validateImageFile(thumbnail);
+  if (validationError) throw new Error(validationError);
+  return thumbnail;
+}
+
 export default function ProjectEditor({
   initialProject,
 }: {
@@ -100,39 +179,73 @@ export default function ProjectEditor({
   const [externalUrl, setExternalUrl] = useState(initialProject?.external_url || "");
   const [externalLabel, setExternalLabel] = useState(initialProject?.external_label || "");
   const [featured, setFeatured] = useState(Boolean(initialProject?.featured));
+  const [displaySize, setDisplaySize] = useState<"auto" | "featured">(
+    initialProject?.display_size === "featured" ? "featured" : "auto"
+  );
   const [published, setPublished] = useState(Boolean(initialProject?.published));
   const [sortOrder, setSortOrder] = useState(String(initialProject?.sort_order ?? 0));
 
   // Cover image state
-  const [coverPath, setCoverPath] = useState(initialProject?.cover_image_path || "");
+  const initialProjectCoverUid = getInitialCoverMediaUid(initialProject);
+  const initialCoverMediaUid =
+    initialProjectCoverUid || getDefaultVideoCoverUid(initialProject);
+  const initialCoverMedia = initialProject?.project_media?.find(
+    (media) => media.id === initialCoverMediaUid
+  );
+  const [coverMediaUid, setCoverMediaUid] = useState(initialCoverMediaUid);
+  const [coverPath, setCoverPath] = useState(
+    initialProjectCoverUid ? "" : initialProject?.cover_image_path || ""
+  );
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState(
-    initialProject?.cover_image_path ? storageUrl(initialProject.cover_image_path) : ""
+    initialProjectCoverUid ? "" : initialProject?.cover_image_path ? storageUrl(initialProject.cover_image_path) : ""
   );
   const [coverWidth, setCoverWidth] = useState<number | null>(
-    initialProject?.cover_image_width ?? null
+    initialCoverMedia?.width ?? initialProject?.cover_image_width ?? null
   );
   const [coverHeight, setCoverHeight] = useState<number | null>(
-    initialProject?.cover_image_height ?? null
+    initialCoverMedia?.height ?? initialProject?.cover_image_height ?? null
   );
 
   // Gallery state
   const [gallery, setGallery] = useState<GalleryDraft[]>(() =>
     [...(initialProject?.project_media ?? [])]
-      .filter((m) => m.media_type === "image")
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-      .map((m) => ({
-        uid: m.id,
-        id: m.id,
-        media_path: m.media_path,
-        previewUrl: storageUrl(m.media_path),
-        alt_text: m.alt_text || "",
-        caption: m.caption || "",
-        width: m.width ?? null,
-        height: m.height ?? null,
-      }))
+      .map((m) => {
+        const isVideo = m.media_type === "video";
+        const thumbnailPreviewUrl = m.thumbnail_path
+          ? storageUrl(m.thumbnail_path)
+          : isVideo && m.video_provider === "google_drive"
+            ? ""
+            : coverPreview;
+        return {
+          uid: m.id,
+          id: m.id,
+          media_type: m.media_type,
+          media_path: m.media_path,
+          previewUrl: isVideo ? thumbnailPreviewUrl : storageUrl(m.media_path),
+          video_provider: m.video_provider ?? null,
+          video_id: m.video_id ?? null,
+          videoInput: m.video_provider === "google_drive" ? m.video_id || "" : "",
+          thumbnail_path: m.thumbnail_path ?? null,
+          thumbnailPreviewUrl,
+          alt_text: m.alt_text || "",
+          caption: m.caption || "",
+          width: m.width ?? null,
+          height: m.height ?? null,
+        };
+      })
   );
   const [removedStoragePaths, setRemovedStoragePaths] = useState<string[]>([]);
+  const [driveUrl, setDriveUrl] = useState("");
+  const [driveTitle, setDriveTitle] = useState("");
+  const [driveCaption, setDriveCaption] = useState("");
+  const [driveSharingConfirmed, setDriveSharingConfirmed] = useState(false);
+  const [driveThumbnailFile, setDriveThumbnailFile] = useState<File | null>(null);
+  const [driveThumbnailPreview, setDriveThumbnailPreview] = useState("");
+  const [generatingDriveThumbnail, setGeneratingDriveThumbnail] = useState(false);
+  const [regeneratingVideoUid, setRegeneratingVideoUid] = useState<string | null>(null);
+  const [previewVideoUid, setPreviewVideoUid] = useState<string | null>(null);
 
   // Form status
   const [saving, setSaving] = useState(false);
@@ -160,10 +273,12 @@ export default function ProjectEditor({
       setError(err);
       return;
     }
-    if (coverPath && !coverFile) {
+    if (isStoragePath(coverPath) && !coverFile) {
       setRemovedStoragePaths((prev) => [...prev, coverPath]);
     }
     const dims = await readImageDimensions(file);
+    if (coverPreview.startsWith("blob:")) URL.revokeObjectURL(coverPreview);
+    setCoverMediaUid("");
     setCoverFile(file);
     setCoverPreview(URL.createObjectURL(file));
     setCoverWidth(dims.width);
@@ -171,14 +286,31 @@ export default function ProjectEditor({
   }
 
   function handleCoverRemove() {
-    if (coverPath && !coverFile) {
+    if (isStoragePath(coverPath) && !coverFile) {
       setRemovedStoragePaths((prev) => [...prev, coverPath]);
     }
+    if (coverPreview.startsWith("blob:")) URL.revokeObjectURL(coverPreview);
     setCoverFile(null);
     setCoverPath("");
     setCoverPreview("");
     setCoverWidth(null);
     setCoverHeight(null);
+  }
+
+  function selectGalleryCover(uid: string) {
+    const item = gallery.find((candidate) => candidate.uid === uid);
+    if (!item) return;
+    if (item.media_type === "video" && !item.thumbnail_path && !item.thumbnailFile) {
+      setError("Retrieve or choose this video's thumbnail before using it as the project cover.");
+      return;
+    }
+    if (coverPreview.startsWith("blob:")) URL.revokeObjectURL(coverPreview);
+    setCoverFile(null);
+    setCoverPreview(coverPath ? storageUrl(coverPath) : "");
+    setCoverMediaUid(uid);
+    setCoverWidth(item.width);
+    setCoverHeight(item.height);
+    setError(null);
   }
 
   async function handleGalleryAdd(files: FileList | null) {
@@ -195,9 +327,15 @@ export default function ProjectEditor({
       const dims = await readImageDimensions(file);
       nextItems.push({
         uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        media_type: "image",
         media_path: "",
         file,
         previewUrl: URL.createObjectURL(file),
+        video_provider: null,
+        video_id: null,
+        videoInput: "",
+        thumbnail_path: null,
+        thumbnailPreviewUrl: "",
         alt_text: "",
         caption: "",
         width: dims.width,
@@ -211,23 +349,28 @@ export default function ProjectEditor({
 
   async function handleGalleryReplace(uid: string, file: File | undefined) {
     if (!file) return;
+    if (gallery.find((item) => item.uid === uid)?.media_type !== "image") return;
     setError(null);
     const err = validateImageFile(file);
     if (err) {
       setError(err);
       return;
     }
+    const target = gallery.find((item) => item.uid === uid);
+    if (!target || target.media_type !== "image") return;
+    if (isStoragePath(target.media_path) && !target.file) {
+      setRemovedStoragePaths((paths) => [...paths, target.media_path]);
+    }
+    if (target.previewUrl.startsWith("blob:")) URL.revokeObjectURL(target.previewUrl);
     const dims = await readImageDimensions(file);
+    const previewUrl = URL.createObjectURL(file);
     setGallery((prev) =>
       prev.map((item) => {
         if (item.uid !== uid) return item;
-        if (item.media_path && !item.file) {
-          setRemovedStoragePaths((r) => [...r, item.media_path]);
-        }
         return {
           ...item,
           file,
-          previewUrl: URL.createObjectURL(file),
+          previewUrl,
           width: dims.width,
           height: dims.height,
         };
@@ -237,10 +380,164 @@ export default function ProjectEditor({
 
   function handleGalleryRemove(uid: string) {
     const target = gallery.find((g) => g.uid === uid);
-    if (target?.media_path && !target.file) {
-      setRemovedStoragePaths((prev) => [...prev, target.media_path]);
+    if (target) {
+      const mediaPath = target.media_path;
+      const thumbnailPath = target.thumbnail_path;
+      if (isStoragePath(mediaPath) && !target.file) {
+        setRemovedStoragePaths((prev) => [...prev, mediaPath]);
+      }
+      if (isStoragePath(thumbnailPath) && !target.thumbnailFile) {
+        setRemovedStoragePaths((prev) => [...prev, thumbnailPath]);
+      }
+      if (target.previewUrl.startsWith("blob:")) URL.revokeObjectURL(target.previewUrl);
+      if (target.thumbnailPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(target.thumbnailPreviewUrl);
+    }
+    if (coverMediaUid === uid) {
+      setCoverMediaUid("");
+      setCoverWidth(null);
+      setCoverHeight(null);
+      if (coverPath === target?.media_path || coverPath === target?.thumbnail_path) {
+        setCoverPath("");
+        setCoverPreview("");
+      }
     }
     setGallery((prev) => prev.filter((g) => g.uid !== uid));
+  }
+
+  async function addDriveVideo() {
+    setError(null);
+    const fileId = getGoogleDriveFileId(driveUrl);
+    if (!fileId) {
+      setError("Enter a valid Google Drive video sharing URL or file ID.");
+      return;
+    }
+    if (!driveTitle.trim()) {
+      setError("A title is required for each video.");
+      return;
+    }
+    if (!driveSharingConfirmed) {
+      setError("Confirm that the Drive file is shared as Anyone with the link – Viewer.");
+      return;
+    }
+    setGeneratingDriveThumbnail(true);
+    let thumbnailFile = driveThumbnailFile;
+    let thumbnailPreview = driveThumbnailPreview;
+    let thumbnailError: string | null = null;
+    try {
+      if (!thumbnailFile) {
+        thumbnailFile = await fetchDriveThumbnail(fileId);
+        if (thumbnailFile) thumbnailPreview = URL.createObjectURL(thumbnailFile);
+      }
+    } catch (err) {
+      thumbnailError = err instanceof Error ? err.message : "Could not retrieve the Drive thumbnail.";
+    } finally {
+      setGeneratingDriveThumbnail(false);
+    }
+    if (!thumbnailFile) {
+      setError(
+        thumbnailError
+          ? `${thumbnailError} Add a thumbnail image before saving this video.`
+          : "Drive did not provide a public thumbnail. Add a thumbnail image before saving this video."
+      );
+    }
+    const dimensions = thumbnailFile
+      ? await readImageDimensions(thumbnailFile)
+      : { width: null, height: null };
+    const uid = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setGallery((prev) => [
+      ...prev,
+      {
+        uid,
+        media_type: "video",
+        media_path: `google-drive:${fileId}`,
+        previewUrl: thumbnailPreview,
+        video_provider: "google_drive",
+        video_id: fileId,
+        videoInput: fileId,
+        thumbnail_path: null,
+        thumbnailFile: thumbnailFile || undefined,
+        thumbnailPreviewUrl: thumbnailPreview,
+        alt_text: driveTitle.trim(),
+        caption: driveCaption.trim(),
+        width: dimensions.width,
+        height: dimensions.height,
+      },
+    ]);
+    if (!coverMediaUid && !gallery.some((item) => item.media_type === "image") &&
+      !gallery.some((item) => item.media_type === "video")) {
+      setCoverMediaUid(uid);
+    }
+    setDriveUrl("");
+    setDriveTitle("");
+    setDriveCaption("");
+    setDriveSharingConfirmed(false);
+    setDriveThumbnailFile(null);
+    setDriveThumbnailPreview("");
+  }
+
+  function handleDriveThumbnailSelect(file: File | undefined) {
+    if (!file) return;
+    const err = validateImageFile(file);
+    if (err) {
+      setError(err);
+      return;
+    }
+    if (driveThumbnailPreview.startsWith("blob:")) URL.revokeObjectURL(driveThumbnailPreview);
+    setDriveThumbnailFile(file);
+    setDriveThumbnailPreview(URL.createObjectURL(file));
+    setError(null);
+  }
+
+  async function handleGalleryThumbnailSelect(uid: string, file: File | undefined) {
+    if (!file) return;
+    const err = validateImageFile(file);
+    if (err) {
+      setError(err);
+      return;
+    }
+    const target = gallery.find((item) => item.uid === uid);
+    if (!target || target.media_type !== "video") return;
+    if (isStoragePath(target.thumbnail_path) && !target.thumbnailFile) {
+      setRemovedStoragePaths((paths) => [...paths, target.thumbnail_path!]);
+    }
+    if (target.thumbnailPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(target.thumbnailPreviewUrl);
+    const preview = URL.createObjectURL(file);
+    const dimensions = await readImageDimensions(file);
+    if (!coverMediaUid && !gallery.some((item) => item.media_type === "image")) {
+      setCoverMediaUid(uid);
+    }
+    setError(null);
+    setGallery((prev) =>
+      prev.map((item) => {
+        if (item.uid !== uid) return item;
+        return {
+          ...item,
+          thumbnail_path: null,
+          thumbnailFile: file,
+          thumbnailPreviewUrl: preview,
+          previewUrl: preview,
+          width: dimensions.width,
+          height: dimensions.height,
+        };
+      })
+    );
+  }
+
+  async function regenerateDriveThumbnail(uid: string, fileId: string) {
+    setError(null);
+    setRegeneratingVideoUid(uid);
+    try {
+      const thumbnail = await fetchDriveThumbnail(fileId);
+      if (!thumbnail) {
+        throw new Error("Google Drive did not provide a public thumbnail for this video.");
+      }
+      await handleGalleryThumbnailSelect(uid, thumbnail);
+      setSuccess("A fresh thumbnail is ready; save the project to publish it.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not regenerate the Drive thumbnail.");
+    } finally {
+      setRegeneratingVideoUid(null);
+    }
   }
 
   function moveGalleryItem(index: number, dir: -1 | 1) {
@@ -303,7 +600,12 @@ export default function ProjectEditor({
       setError("Short description is required.");
       return;
     }
-    if (!coverPreview && !coverPath && !coverFile) {
+    const selectedCoverDraft = gallery.find((item) => item.uid === coverMediaUid);
+    if (coverMediaUid && !selectedCoverDraft) {
+      setError("Choose a valid item from the gallery as the project cover.");
+      return;
+    }
+    if (!coverMediaUid && !coverPreview && !coverPath && !coverFile) {
       setError("A cover image is required.");
       return;
     }
@@ -315,27 +617,38 @@ export default function ProjectEditor({
       setError("Display order must be a whole number.");
       return;
     }
+    for (const item of gallery) {
+      if (item.media_type !== "video") continue;
+      const input = item.videoInput.trim();
+      if (item.video_provider === "google_drive" || input) {
+        const fileId = getGoogleDriveFileId(input || item.video_id || "");
+        if (!fileId) {
+          setError(`Enter a valid Google Drive sharing URL or file ID for “${item.alt_text || "video"}”.`);
+          return;
+        }
+        if (!item.alt_text.trim()) {
+          setError("A title is required for each Google Drive video.");
+          return;
+        }
+        if (!item.thumbnail_path && !item.thumbnailFile) {
+          setError(`Add or regenerate the thumbnail for “${item.alt_text}” before saving.`);
+          return;
+        }
+      }
+    }
 
     setSaving(true);
     try {
       const supabase = createSupabaseBrowserClient();
 
-      // 1. Upload new cover image if selected
-      let finalCoverPath = coverPath;
-      if (coverFile) {
-        const path = `${cleanSlug}/cover-${Date.now()}-${safeFileName(coverFile.name)}`;
-        const { error: uploadErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(path, coverFile, { upsert: false, contentType: coverFile.type });
-        if (uploadErr) throw new Error(`Cover upload failed: ${uploadErr.message}`);
-        finalCoverPath = path;
-      }
-
-      // 2. Upload any new/replaced gallery files
+      // 1. Upload gallery images and video thumbnails.
       const finalGallery: GalleryDraft[] = [];
       for (let i = 0; i < gallery.length; i++) {
         const item = gallery[i];
         let mediaPath = item.media_path;
+        let videoProvider = item.video_provider;
+        let videoId = item.video_id;
+        let thumbnailPath = item.thumbnail_path;
         if (item.file) {
           const path = `${cleanSlug}/gallery-${Date.now()}-${i}-${safeFileName(item.file.name)}`;
           const { error: uploadErr } = await supabase.storage
@@ -344,10 +657,72 @@ export default function ProjectEditor({
           if (uploadErr) throw new Error(`Gallery upload failed: ${uploadErr.message}`);
           mediaPath = path;
         }
-        finalGallery.push({ ...item, media_path: mediaPath, file: undefined });
+        if (item.media_type === "video") {
+          const hasVideoDimensions = item.width !== null || item.height !== null;
+          if (
+            hasVideoDimensions &&
+            (
+              !item.width ||
+              !item.height ||
+              item.width <= 0 ||
+              item.height <= 0 ||
+              !Number.isFinite(item.width) ||
+              !Number.isFinite(item.height)
+            )
+          ) {
+            setError(`Enter positive width and height values for “${item.alt_text || "video"}”, or leave both empty.`);
+            return;
+          }
+          const input = item.videoInput.trim();
+          if (videoProvider === "google_drive" || input) {
+            videoId = getGoogleDriveFileId(input || videoId || "");
+            if (!videoId) throw new Error(`Invalid Google Drive video link for “${item.alt_text || "video"}”.`);
+            videoProvider = "google_drive";
+            mediaPath = `google-drive:${videoId}`;
+          }
+          if (item.thumbnailFile) {
+            const path = `${cleanSlug}/video-thumbnail-${Date.now()}-${i}-${safeFileName(item.thumbnailFile.name)}`;
+            const { error: uploadErr } = await supabase.storage
+              .from(BUCKET)
+              .upload(path, item.thumbnailFile, { upsert: false, contentType: item.thumbnailFile.type });
+            if (uploadErr) throw new Error(`Video thumbnail upload failed: ${uploadErr.message}`);
+            thumbnailPath = path;
+          }
+        }
+        const videoPreview = thumbnailPath ? storageUrl(thumbnailPath) : "";
+        finalGallery.push({
+          ...item,
+          media_path: mediaPath,
+          media_type: item.media_type,
+          video_provider: videoProvider,
+          video_id: videoId,
+          videoInput: videoProvider === "google_drive" ? videoId || "" : item.videoInput,
+          thumbnail_path: thumbnailPath,
+          thumbnailFile: undefined,
+          thumbnailPreviewUrl: item.media_type === "video" ? videoPreview : "",
+          previewUrl: item.media_type === "video" ? videoPreview : storageUrl(mediaPath),
+          file: undefined,
+        });
       }
 
-      // 3. Upsert project record
+      let customCoverPath = coverPath;
+      if (!coverMediaUid && coverFile) {
+        const path = `${cleanSlug}/cover-${Date.now()}-${safeFileName(coverFile.name)}`;
+        const { error: uploadErr } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, coverFile, { upsert: false, contentType: coverFile.type });
+        if (uploadErr) throw new Error(`Cover upload failed: ${uploadErr.message}`);
+        customCoverPath = path;
+      }
+      const finalCoverPath =
+        resolveProjectCoverPath(finalGallery, coverMediaUid, customCoverPath) || "";
+      if (!finalCoverPath) throw new Error("Choose a project cover before saving.");
+
+      const selectedCover = coverMediaUid
+        ? finalGallery.find((item) => item.uid === coverMediaUid)
+        : undefined;
+
+      // 2. Upsert project record.
       const payload = {
         title: cleanTitle,
         slug: cleanSlug,
@@ -359,12 +734,13 @@ export default function ProjectEditor({
         role: role.trim() || null,
         tools,
         cover_image_path: finalCoverPath,
-        cover_image_width: coverWidth,
-        cover_image_height: coverHeight,
+        cover_image_width: selectedCover?.width ?? coverWidth,
+        cover_image_height: selectedCover?.height ?? coverHeight,
         video_url: videoUrl.trim() || null,
         external_platform: cleanExternalUrl ? externalPlatform : null,
         external_url: cleanExternalUrl || null,
         external_label: cleanExternalUrl ? externalLabel.trim() || null : null,
+        display_size: displaySize,
         featured,
         published: targetPublished,
         sort_order: orderNum,
@@ -387,7 +763,7 @@ export default function ProjectEditor({
         projectId = inserted.id;
       }
 
-      // 4. Sync project_media (delete removed, then replace cleanly in order)
+      // 3. Sync project_media (delete removed, then replace cleanly in order).
       if (projectId) {
         const { error: delMediaErr } = await supabase
           .from("project_media")
@@ -399,29 +775,43 @@ export default function ProjectEditor({
           const mediaRows = finalGallery.map((g, idx) => ({
             project_id: projectId,
             media_path: g.media_path,
-            media_type: "image" as const,
+            media_type: g.media_type,
             alt_text: g.alt_text.trim(),
             caption: g.caption.trim() || null,
             sort_order: idx,
             width: g.width,
             height: g.height,
+            video_provider: g.media_type === "video" ? g.video_provider : null,
+            video_id: g.media_type === "video" ? g.video_id : null,
+            thumbnail_path: g.media_type === "video" ? g.thumbnail_path : null,
           }));
           const { error: insMediaErr } = await supabase.from("project_media").insert(mediaRows);
           if (insMediaErr) throw insMediaErr;
         }
       }
 
-      // 5. Clean up replaced/removed storage files
-      if (removedStoragePaths.length > 0) {
+      // 4. Clean up obsolete files without deleting media still referenced by this project.
+      const referencedMediaPaths = new Set(
+        finalGallery.flatMap((item) => [item.media_path, item.thumbnail_path || ""])
+      );
+      const pathsToRemove = [...removedStoragePaths, initialProject?.cover_image_path || ""]
+        .filter(isStoragePath)
+        .filter((path, index, paths) =>
+          path !== finalCoverPath &&
+          !referencedMediaPaths.has(path) &&
+          paths.indexOf(path) === index
+        );
+      if (pathsToRemove.length > 0) {
         await supabase.storage
           .from(BUCKET)
-          .remove(removedStoragePaths.filter((p) => !/^https?:\/\//i.test(p)))
+          .remove(pathsToRemove)
           .catch(() => {});
-        setRemovedStoragePaths([]);
       }
+      setRemovedStoragePaths([]);
 
-      setCoverPath(finalCoverPath);
+      setCoverPath(coverMediaUid ? "" : finalCoverPath);
       setCoverFile(null);
+      setCoverPreview(coverMediaUid ? "" : storageUrl(finalCoverPath));
       setGallery(finalGallery);
       setSlug(cleanSlug);
       setPublished(targetPublished);
@@ -465,6 +855,13 @@ export default function ProjectEditor({
     saveProject();
   }
 
+  const selectedCoverItem = gallery.find((item) => item.uid === coverMediaUid);
+  const selectedCoverPreview = selectedCoverItem
+    ? selectedCoverItem.media_type === "video"
+      ? selectedCoverItem.thumbnailPreviewUrl
+      : selectedCoverItem.previewUrl
+    : "";
+
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-12 pb-16">
       {/* Header */}
@@ -495,17 +892,17 @@ export default function ProjectEditor({
               href={`/work/${slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] hover:border-[var(--foreground)]"
+              className="group btn-interactive btn-secondary inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2.5 text-xs font-mono uppercase tracking-[0.12em]"
             >
               <span>View live</span>
-              <TbArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <TbArrowUpRight className="btn-arrow w-3.5 h-3.5" strokeWidth={1.75} />
             </Link>
           )}
           <button
             type="button"
             disabled={saving}
             onClick={() => saveProject(false)}
-            className="px-5 py-2.5 rounded-full border border-[var(--border)] text-xs font-medium uppercase tracking-[0.14em] hover:border-[var(--foreground)] disabled:opacity-60"
+            className="btn-interactive btn-secondary rounded-full border border-[var(--border)] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-60"
           >
             Save draft
           </button>
@@ -513,7 +910,7 @@ export default function ProjectEditor({
             type="button"
             disabled={saving}
             onClick={() => saveProject(true)}
-            className="px-6 py-2.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] hover:opacity-85 disabled:opacity-60"
+            className="btn-interactive btn-primary rounded-full bg-[var(--button-bg)] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)] disabled:opacity-60"
           >
             {saving ? "Saving…" : published ? "Save & keep published" : "Publish"}
           </button>
@@ -670,10 +1067,10 @@ export default function ProjectEditor({
                           : [...prev, tool.name]
                       )
                     }
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-mono border transition-colors ${
+                    className={`btn-interactive min-h-0 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-mono border transition-colors ${
                       selected
-                        ? "border-[var(--foreground)] bg-[var(--button-bg)] text-[var(--button-fg)]"
-                        : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--foreground)]"
+                        ? "btn-primary border-[var(--button-bg)] bg-[var(--button-bg)] text-[var(--button-fg)]"
+                        : "btn-secondary border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
                     }`}
                   >
                     <ToolIcon name={tool.name} />
@@ -692,7 +1089,7 @@ export default function ProjectEditor({
                       key={custom}
                       type="button"
                       onClick={() => setTools((prev) => prev.filter((t) => t !== custom))}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-mono border border-[var(--foreground)] bg-[var(--button-bg)] text-[var(--button-fg)]"
+                      className="btn-interactive btn-primary min-h-0 inline-flex items-center gap-2 rounded-full border border-[var(--button-bg)] bg-[var(--button-bg)] px-3 py-1.5 text-[11px] font-mono text-[var(--button-fg)]"
                       title="Click to remove"
                     >
                       <ToolIcon name={custom} />
@@ -730,7 +1127,7 @@ export default function ProjectEditor({
                   }
                   setCustomTool("");
                 }}
-                className="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] hover:border-[var(--foreground)] shrink-0"
+                className="btn-interactive btn-secondary shrink-0 rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]"
               >
                 Add
               </button>
@@ -746,15 +1143,42 @@ export default function ProjectEditor({
 
         {/* Cover image */}
         <div>
-          <p className={labelCls}>Cover image * (JPEG, PNG, WebP, AVIF, GIF · max 10 MB)</p>
-          {coverPreview ? (
+          <p className={labelCls}>Project cover *</p>
+          {selectedCoverItem ? (
+            <div className="space-y-3 border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="relative max-w-xl aspect-[16/10] overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+                {selectedCoverPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={selectedCoverPreview} alt={`Project cover: ${selectedCoverItem.alt_text || title}`} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
+                    Video thumbnail needed
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-[var(--muted)]">
+                Using {selectedCoverItem.media_type === "video" ? "this video’s saved thumbnail" : "this gallery image"} as the project cover.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoverMediaUid("");
+                  setCoverWidth(initialProject?.cover_image_width ?? null);
+                  setCoverHeight(initialProject?.cover_image_height ?? null);
+                }}
+                className="btn-interactive btn-secondary inline-flex min-h-11 items-center rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]"
+              >
+                Choose a separate cover image
+              </button>
+            </div>
+          ) : coverPreview ? (
             <div className="border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4">
               <div className="relative max-w-xl aspect-[16/10] bg-[var(--background)] overflow-hidden border border-[var(--border)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={coverPreview} alt="Cover preview" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="cursor-pointer px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] hover:border-[var(--foreground)]">
+                <label className="btn-interactive btn-secondary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]">
                   Replace cover
                   <input
                     type="file"
@@ -766,7 +1190,7 @@ export default function ProjectEditor({
                 <button
                   type="button"
                   onClick={handleCoverRemove}
-                  className="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-red-600 dark:text-red-400 hover:border-red-500"
+                  className="btn-interactive inline-flex min-h-11 items-center rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] text-red-600 hover:border-red-500 dark:text-red-400"
                 >
                   Remove
                 </button>
@@ -780,7 +1204,7 @@ export default function ProjectEditor({
           ) : (
             <label className="flex flex-col items-center justify-center gap-2 py-12 px-6 border border-dashed border-[var(--border)] bg-[var(--surface)] cursor-pointer hover:border-[var(--accent)] transition-colors">
               <TbPhoto className="w-7 h-7 text-[var(--muted)]" strokeWidth={1.5} />
-              <span className="text-sm text-[var(--foreground)]">Click to upload cover image</span>
+              <span className="text-sm text-[var(--foreground)]">Click to upload a project cover image</span>
               <span className="text-xs font-mono text-[var(--muted)]">
                 Stored in Supabase Storage (`portfolio-projects`)
               </span>
@@ -791,6 +1215,11 @@ export default function ProjectEditor({
                 onChange={(e) => handleCoverSelect(e.target.files?.[0])}
               />
             </label>
+          )}
+          {gallery.length > 0 && !selectedCoverItem && (
+            <p className="mt-2 text-xs text-[var(--muted)]">
+              You can also choose any gallery image or video thumbnail as the project cover below.
+            </p>
           )}
         </div>
 
@@ -807,17 +1236,19 @@ export default function ProjectEditor({
           />
         </div>
 
-        {/* Gallery */}
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className={labelCls}>Gallery images (optional)</p>
-              <p className="text-xs text-[var(--muted)]">
-                Upload multiple images, add captions/alt text, and reorder how they appear on the project page.
-              </p>
-            </div>
-            <label className="cursor-pointer px-4 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--foreground)]">
-              + Add gallery images
+        {/* Mixed image and video gallery */}
+        <div className="space-y-5">
+          <div>
+            <p className={labelCls}>Project gallery (optional)</p>
+            <p className="text-xs text-[var(--muted)]">
+              Add images and Google Drive videos, then reorder them together for the project page.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <label className="btn-interactive btn-secondary inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-mono uppercase tracking-[0.12em]">
+              <TbPhoto className="h-4 w-4" aria-hidden="true" />
+              Add images
               <input
                 type="file"
                 multiple
@@ -831,102 +1262,359 @@ export default function ProjectEditor({
             </label>
           </div>
 
-          {gallery.length > 0 && (
-            <ul className="space-y-4">
-              {gallery.map((item, idx) => (
-                <li
-                  key={item.uid}
-                  className="p-4 border border-[var(--border)] bg-[var(--surface)] grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
-                >
-                  <div className="md:col-span-3">
-                    <div className="aspect-[4/3] bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+          <div className="space-y-4 border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+            <div className="flex items-center gap-2">
+              <TbVideo className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              <p className="text-sm font-medium">Add a Google Drive video</p>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--muted)]">
+              Set the Drive file to <strong>Anyone with the link – Viewer</strong>. Public access cannot be
+              verified until the embedded player is opened.
+            </p>
+            <label className="flex items-start gap-2 text-xs text-[var(--foreground)]">
+              <input
+                type="checkbox"
+                checked={driveSharingConfirmed}
+                onChange={(e) => setDriveSharingConfirmed(e.target.checked)}
+                className="mt-0.5 accent-[var(--accent)]"
+              />
+              I have set this video to Anyone with the link – Viewer.
+            </label>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <label htmlFor="drive_video_url" className={labelCls}>Google Drive sharing URL or file ID *</label>
+                <input
+                  id="drive_video_url"
+                  type="text"
+                  value={driveUrl}
+                  onChange={(e) => setDriveUrl(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/…/view"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="drive_video_title" className={labelCls}>Video title *</label>
+                <input
+                  id="drive_video_title"
+                  type="text"
+                  value={driveTitle}
+                  onChange={(e) => setDriveTitle(e.target.value)}
+                  placeholder="Project film"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="drive_video_caption" className={labelCls}>Description or caption</label>
+                <input
+                  id="drive_video_caption"
+                  type="text"
+                  value={driveCaption}
+                  onChange={(e) => setDriveCaption(e.target.value)}
+                  placeholder="Optional caption"
+                  className={inputCls}
+                />
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="btn-interactive btn-secondary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]">
+                  {driveThumbnailFile ? "Replace thumbnail" : "Choose fallback thumbnail"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                    className="sr-only"
+                    onChange={(e) => {
+                      handleDriveThumbnailSelect(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {driveThumbnailPreview && (
+                  <div className="flex items-center gap-2">
+                    <div className="relative h-12 w-20 overflow-hidden border border-[var(--border)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.previewUrl} alt={item.alt_text || "Gallery preview"} className="w-full h-full object-cover" />
+                      <img src={driveThumbnailPreview} alt="Selected video thumbnail preview" className="h-full w-full object-cover" />
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-[10px] font-mono text-[var(--muted)]">
-                      <span>#{idx + 1}</span>
-                      {item.width && item.height && (
-                        <span>
-                          {item.width}×{item.height}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="md:col-span-7 space-y-3">
-                    <div>
-                      <label className={labelCls}>Alt text</label>
-                      <input
-                        type="text"
-                        value={item.alt_text}
-                        onChange={(e) =>
-                          setGallery((prev) =>
-                            prev.map((g) => (g.uid === item.uid ? { ...g, alt_text: e.target.value } : g))
-                          )
-                        }
-                        placeholder="Describe this image for accessibility"
-                        className={inputCls}
-                      />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Caption (optional)</label>
-                      <input
-                        type="text"
-                        value={item.caption}
-                        onChange={(e) =>
-                          setGallery((prev) =>
-                            prev.map((g) => (g.uid === item.uid ? { ...g, caption: e.target.value } : g))
-                          )
-                        }
-                        placeholder="Optional caption shown below the image"
-                        className={inputCls}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="md:col-span-2 flex md:flex-col items-center md:items-end gap-2">
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => moveGalleryItem(idx, -1)}
-                        aria-label="Move image up"
-                        className="p-2 border border-[var(--border)] bg-[var(--background)] disabled:opacity-30 hover:border-[var(--foreground)]"
-                      >
-                        <TbArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === gallery.length - 1}
-                        onClick={() => moveGalleryItem(idx, 1)}
-                        aria-label="Move image down"
-                        className="p-2 border border-[var(--border)] bg-[var(--background)] disabled:opacity-30 hover:border-[var(--foreground)]"
-                      >
-                        <TbArrowDown className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      </button>
-                    </div>
-
-                    <label className="cursor-pointer px-3 py-1.5 text-[10px] font-mono uppercase tracking-[0.1em] border border-[var(--border)] bg-[var(--background)] hover:border-[var(--foreground)]">
-                      Replace
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-                        className="sr-only"
-                        onChange={(e) => handleGalleryReplace(item.uid, e.target.files?.[0])}
-                      />
-                    </label>
-
                     <button
                       type="button"
-                      onClick={() => handleGalleryRemove(item.uid)}
-                      aria-label="Remove gallery image"
-                      className="p-2 border border-[var(--border)] bg-[var(--background)] text-red-600 dark:text-red-400 hover:border-red-500"
+                      onClick={() => {
+                        if (driveThumbnailPreview.startsWith("blob:")) URL.revokeObjectURL(driveThumbnailPreview);
+                        setDriveThumbnailFile(null);
+                        setDriveThumbnailPreview("");
+                      }}
+                      className="text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--muted)] underline underline-offset-4"
                     >
-                      <TbTrash className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      Clear
                     </button>
                   </div>
-                </li>
-              ))}
+                )}
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--muted)] md:col-span-2">
+                The editor will try to fetch and optimize Drive’s thumbnail automatically. This optional image is
+                the video’s single thumbnail source; if selected as the project cover, the same saved image is reused.
+                Drive’s embedded player is cross-origin, so frames cannot be captured directly here.
+              </p>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={addDriveVideo}
+                  disabled={generatingDriveThumbnail}
+                  className="btn-interactive btn-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--button-bg)] px-5 py-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--button-fg)]"
+                >
+                  {generatingDriveThumbnail ? "Fetching thumbnail…" : "Add video to gallery"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {gallery.length > 0 && (
+            <ul className="space-y-4">
+              {gallery.map((item, idx) => {
+                const isVideo = item.media_type === "video";
+                const driveFileId = isVideo
+                  ? getGoogleDriveFileId(item.videoInput || item.video_id || "")
+                  : null;
+                const drivePreviewUrl = driveFileId ? googleDrivePreviewUrl(driveFileId) : null;
+                return (
+                  <li
+                    key={item.uid}
+                    className="grid grid-cols-1 items-start gap-4 border border-[var(--border)] bg-[var(--surface)] p-4 md:grid-cols-12"
+                  >
+                    <div className="md:col-span-3">
+                      <div className="relative aspect-[4/3] overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+                        {item.previewUrl ? (
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={item.previewUrl} alt={isVideo ? "" : item.alt_text || "Gallery preview"} className="h-full w-full object-cover" />
+                            {isVideo && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-xs font-mono uppercase tracking-[0.12em] text-white">
+                                Video
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-[var(--muted)]">
+                            <TbVideo className="h-8 w-8" aria-hidden="true" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[10px] font-mono uppercase text-[var(--muted)]">
+                        <span>#{idx + 1} · {isVideo ? "Video" : "Image"}</span>
+                        {item.width && item.height && <span>{item.width}×{item.height}</span>}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 md:col-span-7">
+                      {isVideo && (
+                        <div>
+                          <label htmlFor={`video-source-${item.uid}`} className={labelCls}>
+                            Google Drive URL or file ID
+                          </label>
+                          <input
+                            id={`video-source-${item.uid}`}
+                            type="text"
+                            value={item.videoInput}
+                            onChange={(e) =>
+                              setGallery((prev) =>
+                                prev.map((g) => (g.uid === item.uid ? { ...g, videoInput: e.target.value } : g))
+                              )
+                            }
+                            placeholder="Paste a sharing link or file ID to add/replace"
+                            className={inputCls}
+                          />
+                          {item.video_provider !== "google_drive" && item.media_path && (
+                            <p className="mt-1 text-[11px] text-[var(--muted)]">Existing non-Drive video source will be preserved unless replaced.</p>
+                          )}
+                        </div>
+                      )}
+                      <div>
+                        <label htmlFor={`media-title-${item.uid}`} className={labelCls}>
+                          {isVideo ? "Video title" : "Alt text"}
+                        </label>
+                        <input
+                          id={`media-title-${item.uid}`}
+                          type="text"
+                          value={item.alt_text}
+                          onChange={(e) =>
+                            setGallery((prev) =>
+                              prev.map((g) => (g.uid === item.uid ? { ...g, alt_text: e.target.value } : g))
+                            )
+                          }
+                          placeholder={isVideo ? "Describe this video" : "Describe this image for accessibility"}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`media-caption-${item.uid}`} className={labelCls}>Caption (optional)</label>
+                        <input
+                          id={`media-caption-${item.uid}`}
+                          type="text"
+                          value={item.caption}
+                          onChange={(e) =>
+                            setGallery((prev) =>
+                              prev.map((g) => (g.uid === item.uid ? { ...g, caption: e.target.value } : g))
+                            )
+                          }
+                          placeholder="Optional caption shown below the media"
+                          className={inputCls}
+                        />
+                      </div>
+                      {isVideo && (
+                        <div>
+                          <p className={labelCls}>Video aspect dimensions</p>
+                          <p className="mb-2 text-[11px] text-[var(--muted)]">
+                            Thumbnail dimensions are filled automatically; adjust these values if the video ratio differs.
+                          </p>
+                          <div className="grid grid-cols-2 gap-3">
+                            <label className="text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--muted)]">
+                              Width
+                              <input
+                                type="number"
+                                min="1"
+                                value={item.width ?? ""}
+                                onChange={(e) =>
+                                  setGallery((prev) =>
+                                    prev.map((g) =>
+                                      g.uid === item.uid
+                                        ? { ...g, width: e.target.value ? Number(e.target.value) : null }
+                                        : g
+                                    )
+                                  )
+                                }
+                                className={`${inputCls} mt-1`}
+                              />
+                            </label>
+                            <label className="text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--muted)]">
+                              Height
+                              <input
+                                type="number"
+                                min="1"
+                                value={item.height ?? ""}
+                                onChange={(e) =>
+                                  setGallery((prev) =>
+                                    prev.map((g) =>
+                                      g.uid === item.uid
+                                        ? { ...g, height: e.target.value ? Number(e.target.value) : null }
+                                        : g
+                                    )
+                                  )
+                                }
+                                className={`${inputCls} mt-1`}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                      {isVideo && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="btn-interactive btn-secondary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] px-4 py-2 text-[10px] font-mono uppercase tracking-[0.1em]">
+                            Choose thumbnail image
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                              className="sr-only"
+                              onChange={(e) => {
+                                void handleGalleryThumbnailSelect(item.uid, e.target.files?.[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          {driveFileId && (
+                            <button
+                              type="button"
+                              disabled={regeneratingVideoUid === item.uid}
+                              onClick={() => regenerateDriveThumbnail(item.uid, driveFileId)}
+                              className="btn-interactive btn-secondary inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border)] px-4 py-2 text-[10px] font-mono uppercase tracking-[0.1em] disabled:opacity-50"
+                            >
+                              {regeneratingVideoUid === item.uid ? "Fetching…" : "Regenerate from Drive"}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          aria-pressed={coverMediaUid === item.uid}
+                          disabled={isVideo && !item.thumbnail_path && !item.thumbnailFile}
+                          onClick={() => selectGalleryCover(item.uid)}
+                          className="btn-interactive btn-secondary inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border)] px-4 py-2 text-[10px] font-mono uppercase tracking-[0.1em] disabled:opacity-40"
+                        >
+                          {coverMediaUid === item.uid ? "Project cover selected" : "Set as project cover"}
+                        </button>
+                        {isVideo && drivePreviewUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewVideoUid((current) => current === item.uid ? null : item.uid)
+                            }
+                            className="btn-interactive btn-secondary inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border)] px-4 py-2 text-[10px] font-mono uppercase tracking-[0.1em]"
+                          >
+                            {previewVideoUid === item.uid ? "Hide preview" : "Preview and seek"}
+                          </button>
+                        )}
+                      </div>
+                      {isVideo && previewVideoUid === item.uid && drivePreviewUrl && (
+                        <div className="space-y-2">
+                          <VideoPlayer
+                            url={drivePreviewUrl}
+                            title={item.alt_text || "Google Drive video preview"}
+                            poster={item.thumbnailPreviewUrl || undefined}
+                            width={item.width ?? undefined}
+                            height={item.height ?? undefined}
+                          />
+                          <p className="text-xs text-[var(--muted)]">
+                            To use a particular frame, save a still from the preview and choose it above. The
+                            cross-origin Drive player does not allow this page to capture frames directly.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 md:col-span-2 md:flex-col md:items-end">
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveGalleryItem(idx, -1)}
+                          aria-label={`Move ${isVideo ? "video" : "image"} up`}
+                          className="icon-circle inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] disabled:opacity-30"
+                        >
+                          <TbArrowUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === gallery.length - 1}
+                          onClick={() => moveGalleryItem(idx, 1)}
+                          aria-label={`Move ${isVideo ? "video" : "image"} down`}
+                          className="icon-circle inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] disabled:opacity-30"
+                        >
+                          <TbArrowDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </button>
+                      </div>
+                      {!isVideo && (
+                        <label className="btn-interactive btn-secondary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-1.5 text-[10px] font-mono uppercase tracking-[0.1em]">
+                          Replace image
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                            className="sr-only"
+                            onChange={(e) => {
+                              handleGalleryReplace(item.uid, e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleGalleryRemove(item.uid)}
+                        aria-label={`Remove gallery ${isVideo ? "video" : "image"}`}
+                        className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] text-red-600 hover:border-red-500 dark:text-red-400"
+                      >
+                        <TbTrash className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -950,7 +1638,7 @@ export default function ProjectEditor({
                 setExternalUrl("");
                 setExternalLabel("");
               }}
-              className="px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-[var(--muted)] hover:text-red-600 hover:border-red-500 transition-colors"
+              className="btn-interactive inline-flex min-h-11 items-center rounded-full border border-[var(--border)] px-4 py-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] transition-colors hover:border-red-500 hover:text-red-600"
             >
               Remove reference
             </button>
@@ -1006,7 +1694,7 @@ export default function ProjectEditor({
           04 — Publishing options
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 items-start">
           <label className="flex items-start gap-3 p-4 border border-[var(--border)] bg-[var(--surface)] cursor-pointer">
             <input
               type="checkbox"
@@ -1038,6 +1726,22 @@ export default function ProjectEditor({
           </label>
 
           <div className="p-4 border border-[var(--border)] bg-[var(--surface)]">
+            <label htmlFor="display_size" className={labelCls}>Work gallery size</label>
+            <select
+              id="display_size"
+              value={displaySize}
+              onChange={(e) => setDisplaySize(e.target.value === "featured" ? "featured" : "auto")}
+              className={inputCls}
+            >
+              <option value="auto">Auto — natural dimensions</option>
+              <option value="featured">Featured — larger preview</option>
+            </select>
+            <p className="mt-1 text-[11px] text-[var(--muted)]">
+              Featured spans the gallery without cropping the media.
+            </p>
+          </div>
+
+          <div className="p-4 border border-[var(--border)] bg-[var(--surface)]">
             <label htmlFor="sort_order" className={labelCls}>Display order</label>
             <input
               id="sort_order"
@@ -1057,14 +1761,14 @@ export default function ProjectEditor({
           type="button"
           disabled={saving}
           onClick={() => saveProject(false)}
-          className="px-6 py-3 rounded-full border border-[var(--border)] text-xs font-medium uppercase tracking-[0.14em] hover:border-[var(--foreground)] disabled:opacity-60"
+          className="btn-interactive btn-secondary rounded-full border border-[var(--border)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-60"
         >
           Save as draft
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="px-8 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] hover:opacity-85 disabled:opacity-60"
+          className="btn-interactive btn-primary rounded-full bg-[var(--button-bg)] px-8 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)] disabled:opacity-60"
         >
           {saving ? "Saving…" : published ? "Save & publish" : "Save project"}
         </button>

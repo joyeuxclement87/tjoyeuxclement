@@ -12,7 +12,7 @@ export default async function AdminProjectsPage() {
   const { data, error } = await admin.supabase
     .from("projects")
     .select(
-      "id,title,slug,category,short_description,description,client,project_year,role,tools,cover_image_path,cover_image_width,cover_image_height,video_url,featured,published,sort_order,created_at,project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height)"
+      "id,title,slug,category,short_description,description,client,project_year,role,tools,cover_image_path,cover_image_width,cover_image_height,video_url,display_size,featured,published,sort_order,created_at,project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height,video_provider,video_id,thumbnail_path)"
     )
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
@@ -31,7 +31,7 @@ export default async function AdminProjectsPage() {
 
         <Link
           href="/admin/projects/new"
-          className="self-start sm:self-auto inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] hover:opacity-85 transition-opacity"
+          className="btn-interactive btn-primary self-start sm:self-auto inline-flex items-center gap-2 rounded-full bg-[var(--button-bg)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
         >
           + New project
         </Link>

@@ -127,7 +127,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-12 px-6 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] transition-opacity duration-200 hover:opacity-85 disabled:opacity-60"
+            className="btn-interactive btn-primary w-full min-h-12 px-6 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-60"
           >
             {loading ? "Signing in…" : "Sign in ↗"}
           </button>

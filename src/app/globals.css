@@ -7,6 +7,7 @@
 [data-theme="light"] {
   --background: #F6F4EF;
   --surface: #ECE8DF;
+  --surface-soft: #F1EEE7;
   --foreground: #141412;
   --primary: #141412;
   --secondary: #5E5C56;
@@ -27,6 +28,7 @@
 .dark {
   --background: #0E0F0E;
   --surface: #161715;
+  --surface-soft: #121311;
   --foreground: #F2EFE9;
   --primary: #F2EFE9;
   --secondary: #9E9A91;
@@ -131,12 +133,17 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
+    touch-action: manipulation;
     transition:
-      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 280ms ease,
-      color 280ms ease,
-      opacity 280ms ease;
-    will-change: transform;
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      background-color 220ms ease,
+      color 220ms ease,
+      opacity 220ms ease;
+  }
+
+  :where(.btn-interactive) {
+    min-height: 44px;
   }
 
   .btn-interactive::before {
@@ -144,32 +151,25 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 155%;
+    width: 150%;
     aspect-ratio: 1;
     border-radius: 9999px;
     transform: translate(-50%, -50%) scale(0);
     opacity: 0;
     transition:
-      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 320ms ease;
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 260ms ease;
     z-index: -1;
     pointer-events: none;
   }
 
-  .btn-interactive:hover:not(:disabled),
-  .btn-interactive:focus-visible:not(:disabled) {
-    transform: scale(1.035);
-  }
-
   .btn-interactive:active:not(:disabled) {
     transform: scale(0.985);
-    transition-duration: 120ms;
+    transition-duration: 100ms;
   }
 
-  .btn-interactive:hover:not(:disabled)::before,
-  .btn-interactive:focus-visible:not(:disabled)::before {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
+  .btn-arrow {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .btn-primary::before {
@@ -180,15 +180,61 @@
     background: var(--hover);
   }
 
+  .btn-secondary:hover:not(:disabled),
+  .btn-secondary:focus-visible:not(:disabled) {
+    border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
+    color: var(--foreground);
+  }
+
+  @media (hover: hover) {
+    .btn-interactive:hover:not(:disabled) {
+      transform: scale(1.02);
+    }
+
+    .btn-interactive:hover:not(:disabled)::before {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    .btn-interactive:hover:not(:disabled) .btn-arrow {
+      transform: translate(2px, -1px);
+    }
+  }
+
+  .btn-interactive:focus-visible:not(:disabled)::before {
+    transform: translate(-50%, -50%) scale(0.72);
+    opacity: 1;
+  }
+
+  .btn-interactive:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .btn-interactive:focus-within::before {
+    transform: translate(-50%, -50%) scale(0.72);
+    opacity: 1;
+  }
+
+  .btn-interactive:focus-visible:not(:disabled) .btn-arrow {
+    transform: translate(2px, -1px);
+  }
+
   .icon-circle {
     position: relative;
     overflow: hidden;
     isolation: isolate;
+    touch-action: manipulation;
     transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 260ms ease,
-      color 260ms ease;
-    will-change: transform;
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      color 220ms ease,
+      background-color 220ms ease;
+  }
+
+  :where(.icon-circle) {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .icon-circle::before {
@@ -204,25 +250,36 @@
     opacity: 0;
     transition:
       transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 260ms ease;
+      opacity 240ms ease;
     z-index: -1;
     pointer-events: none;
   }
 
-  .icon-circle:hover,
-  .icon-circle:focus-visible {
-    transform: scale(1.05);
+  .icon-circle:active:not(:disabled) {
+    transform: scale(0.95);
+    transition-duration: 100ms;
+  }
+
+  @media (hover: hover) {
+    .icon-circle:hover:not(:disabled) {
+      transform: scale(1.04);
+      border-color: var(--foreground);
+      color: var(--foreground);
+    }
+
+    .icon-circle:hover:not(:disabled)::before {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+  }
+
+  .icon-circle:focus-visible:not(:disabled) {
+    transform: scale(1.03);
     border-color: var(--foreground);
     color: var(--foreground);
   }
 
-  .icon-circle:active {
-    transform: scale(0.95);
-    transition-duration: 110ms;
-  }
-
-  .icon-circle:hover::before,
-  .icon-circle:focus-visible::before {
+  .icon-circle:focus-visible:not(:disabled)::before {
     transform: translate(-50%, -50%) scale(1);
     opacity: 1;
   }

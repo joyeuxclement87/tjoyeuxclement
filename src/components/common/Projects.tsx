@@ -37,7 +37,7 @@ export default function Services() {
   return (
     <section
       id="services"
-      className="bg-[var(--surface)]/45 text-[var(--foreground)] py-20 sm:py-24 lg:py-28 transition-colors duration-300"
+      className="bg-[var(--surface)] text-[var(--foreground)] py-20 sm:py-24 lg:py-28 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         <div className="max-w-2xl mb-12 sm:mb-16">
@@ -83,10 +83,10 @@ export default function Services() {
                   </p>
                   <Link
                     href="/contact"
-                    className="editorial-link self-start gap-2 pb-0.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--foreground)]"
+                    className="group btn-interactive btn-secondary inline-flex self-start items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--foreground)]"
                   >
                     <span>Discuss a project</span>
-                    <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
+                    <TbArrowUpRight className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
                   </Link>
                 </div>
               </motion.article>

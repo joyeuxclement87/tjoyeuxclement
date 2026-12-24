@@ -1,89 +1,70 @@
-import type { ComponentType } from "react";
-import Link from "next/link";
-import { FaLinkedinIn } from "react-icons/fa6";
-import {
-  SiBehance,
-  SiFacebook,
-  SiGithub,
-  SiInstagram,
-  SiTiktok,
-  SiX,
-} from "react-icons/si";
-import { SITE, socialLinks } from "@/lib/site";
+'use client';
 
-const SOCIAL_ICONS: Record<string, ComponentType<{ className?: string }>> = {
-  Behance: SiBehance,
-  Instagram: SiInstagram,
-  LinkedIn: FaLinkedinIn,
-  Twitter: SiX,
-  TikTok: SiTiktok,
-  Facebook: SiFacebook,
-  GitHub: SiGithub,
-};
-
-const navLinks = [
-  { name: "Work", href: "/work" },
-  { name: "About", href: "/#about" },
-  { name: "Services", href: "/#services" },
-  { name: "Tools", href: "/#skills" },
-  { name: "Contact", href: "/contact" },
-];
+import { useEffect, useState } from "react";
+import { SITE } from "@/lib/site";
+import { isSupabaseConfigured, storageUrl } from "@/lib/supabase";
+import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const [signaturePath, setSignaturePath] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+
+    async function loadSignature() {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data, error } = await supabase
+          .from("site_settings")
+          .select("signature_image_path")
+          .eq("id", 1)
+          .maybeSingle();
+        if (error) throw error;
+        if (active) {
+          setSignaturePath(
+            typeof data?.signature_image_path === "string"
+              ? data.signature_image_path
+              : null
+          );
+        }
+      } catch (cause) {
+        console.error("Failed to load the footer signature setting:", cause);
+      }
+    }
+
+    void loadSignature();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signatureUrl = storageUrl(signaturePath);
 
   return (
-    <footer className="bg-[var(--background)] text-[var(--foreground)] border-t border-[var(--border)] transition-colors duration-300">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 pt-16 pb-10">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-10">
-          <div className="max-w-sm">
-            <p className="font-editorial text-2xl sm:text-[1.75rem] tracking-[-0.02em]">
-              {SITE.name}
-            </p>
-            <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
-              Creative designer and digital builder in {SITE.location}, shaping visual identities, motion and web experiences.
-            </p>
-          </div>
+    <footer className="bg-[var(--surface)] text-[var(--foreground)] transition-colors duration-300">
+      <div className="mx-auto flex max-w-[1440px] flex-col items-center px-6 py-12 text-center sm:px-10 sm:py-16 lg:px-14 xl:px-20">
+        {signatureUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={signatureUrl}
+            alt={`${SITE.name} signature`}
+            className="h-auto w-auto max-h-14 max-w-[190px] object-contain"
+            onError={() => setSignaturePath(null)}
+          />
+        ) : (
+          <p className="font-editorial text-[1.75rem] leading-none tracking-[-0.03em] sm:text-[2rem]">
+            {SITE.name}
+          </p>
+        )}
+        <p className="mt-3 text-xs tracking-[0.02em] text-[var(--muted)]">
+          Curiosity sparks ideas. Care brings them to life.
+        </p>
 
-          <div className="flex flex-col sm:flex-row gap-8 sm:gap-14 lg:items-start">
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-              {navLinks.map((l) => (
-                <Link
-                  key={l.name}
-                  href={l.href}
-                  className="editorial-link py-1 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
-                >
-                  {l.name}
-                </Link>
-              ))}
-            </nav>
-
-            <ul className="flex flex-wrap gap-2">
-              {socialLinks.map((s) => {
-                const Icon = SOCIAL_ICONS[s.name];
-                return (
-                  <li key={s.name}>
-                    <a
-                      href={s.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={s.name}
-                      title={s.name}
-                      className="icon-circle inline-flex items-center justify-center w-9 h-9 rounded-full border border-[var(--border)] text-[var(--muted)]"
-                    >
-                      {Icon ? <Icon className="w-4 h-4" aria-hidden="true" /> : <span className="text-xs font-mono">{s.name.slice(0, 2)}</span>}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-14 pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row gap-2 justify-between text-xs text-[var(--muted)]">
-          <span>© {year} {SITE.name}. All rights reserved.</span>
-          <span>Crafted with care in {SITE.location}.</span>
-        </div>
+        <p className="mt-7 text-xs text-[var(--muted)]">
+          © {year} {SITE.name}. All rights reserved.
+        </p>
       </div>
     </footer>
   );

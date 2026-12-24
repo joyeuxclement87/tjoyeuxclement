@@ -114,17 +114,17 @@ export default function About() {
             >
               <Link
                 href="/work"
-                className="group editorial-link gap-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--foreground)]"
+                className="group btn-interactive btn-primary inline-flex items-center gap-2 rounded-full bg-[var(--button-bg)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
               >
                 <span>View my work</span>
-                <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
+                <TbArrowUpRight className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
               </Link>
               <Link
                 href="/contact"
-                className="group editorial-link gap-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] hover:text-[var(--foreground)]"
+                className="group btn-interactive btn-secondary inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--foreground)]"
               >
                 <span>Get in touch</span>
-                <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
+                <TbArrowUpRight className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
               </Link>
             </motion.div>
           </div>

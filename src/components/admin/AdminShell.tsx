@@ -11,6 +11,7 @@ import {
   TbPlus,
   TbLayoutGrid,
   TbFolder,
+  TbSettings,
 } from "react-icons/tb";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 
@@ -18,6 +19,7 @@ const navItems = [
   { name: "Overview", href: "/admin", icon: TbLayoutGrid, exact: true },
   { name: "Projects", href: "/admin/projects", icon: TbFolder, exact: false },
   { name: "New project", href: "/admin/projects/new", icon: TbPlus, exact: true },
+  { name: "Site settings", href: "/admin/settings", icon: TbSettings, exact: true },
 ];
 
 export default function AdminShell({
@@ -72,7 +74,7 @@ export default function AdminShell({
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation"
-            className="lg:hidden p-2 text-[var(--muted)] hover:text-[var(--foreground)]"
+            className="icon-circle lg:hidden inline-flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
           >
             <TbX className="w-5 h-5" strokeWidth={1.75} />
           </button>
@@ -87,7 +89,7 @@ export default function AdminShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 text-sm transition-colors duration-200 border ${
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors duration-200 border ${
                   active
                     ? "bg-[var(--button-bg)] text-[var(--button-fg)] border-[var(--button-bg)] font-medium"
                     : "border-transparent text-[var(--secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover)]"
@@ -106,7 +108,7 @@ export default function AdminShell({
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between px-3.5 py-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--border)] transition-colors"
+          className="btn-interactive btn-secondary flex items-center justify-between rounded-full px-3.5 py-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] border border-[var(--border)] transition-colors"
         >
           <span>View live site</span>
           <TbArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -125,7 +127,7 @@ export default function AdminShell({
           type="button"
           onClick={handleSignOut}
           disabled={signingOut}
-          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-[var(--secondary)] hover:text-[var(--foreground)] hover:border-[var(--foreground)] transition-colors disabled:opacity-60"
+          className="btn-interactive btn-secondary w-full flex items-center justify-center gap-2 rounded-full px-3.5 py-2.5 text-xs font-mono uppercase tracking-[0.12em] border border-[var(--border)] text-[var(--secondary)] disabled:opacity-60"
         >
           <TbLogout className="w-4 h-4" strokeWidth={1.75} />
           <span>{signingOut ? "Signing out…" : "Sign out"}</span>
@@ -145,7 +147,7 @@ export default function AdminShell({
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation"
-          className="p-2 border border-[var(--border)]"
+          className="icon-circle inline-flex items-center justify-center rounded-full border border-[var(--border)]"
         >
           <TbMenu2 className="w-5 h-5" strokeWidth={1.75} />
         </button>

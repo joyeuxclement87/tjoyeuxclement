@@ -8,7 +8,7 @@ export default function WorkError({ reset }: { error: Error; reset: () => void }
       <button
         type="button"
         onClick={reset}
-        className="mt-8 inline-flex items-center min-h-11 px-6 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-[11px] font-medium uppercase tracking-[0.14em]"
+        className="btn-interactive btn-primary mt-8 inline-flex items-center min-h-11 rounded-full bg-[var(--button-bg)] px-6 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
       >
         Try again
       </button>

@@ -4,13 +4,18 @@ export interface ProjectImage {
   width?: number;
   height?: number;
   caption?: string;
+  sortOrder?: number;
 }
 
 export interface ProjectVideo {
-  /** Direct video file (mp4/webm) or a YouTube / Vimeo URL. */
+  /** Direct video file or a supported embedded-video URL. */
   url: string;
   title?: string;
   caption?: string;
+  thumbnail?: string;
+  width?: number;
+  height?: number;
+  sortOrder?: number;
 }
 
 /**
@@ -55,6 +60,7 @@ export interface Project {
   bgColor?: string;
   pdfUrl?: string;
   featured?: boolean;
+  displaySize?: "auto" | "featured";
   /** Manual ordering (lower first). */
   sortOrder?: number;
   /** Unpublished projects are never shown. Defaults to true when absent. */

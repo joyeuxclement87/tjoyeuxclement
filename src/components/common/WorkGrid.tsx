@@ -8,15 +8,6 @@ import ProjectCard from "@/components/common/ProjectCard";
 import ProjectsNotice from "@/components/common/ProjectsNotice";
 import type { ProjectsStatus } from "@/lib/projects";
 
-const SLOTS = [
-  { span: "lg:col-span-7", aspect: "aspect-[16/10]", offset: "", sizes: "(max-width: 1024px) 100vw, 58vw" },
-  { span: "lg:col-span-5", aspect: "aspect-[4/5]", offset: "lg:mt-14", sizes: "(max-width: 1024px) 100vw, 42vw" },
-  { span: "lg:col-span-5", aspect: "aspect-[4/5]", offset: "", sizes: "(max-width: 1024px) 100vw, 42vw" },
-  { span: "lg:col-span-7", aspect: "aspect-[16/10]", offset: "lg:mt-12", sizes: "(max-width: 1024px) 100vw, 58vw" },
-  { span: "lg:col-span-6", aspect: "aspect-[4/3]", offset: "", sizes: "(max-width: 1024px) 100vw, 50vw" },
-  { span: "lg:col-span-6", aspect: "aspect-[4/3]", offset: "lg:mt-8", sizes: "(max-width: 1024px) 100vw, 50vw" },
-];
-
 export default function WorkGrid({ projects, status = "ok" }: { projects: Project[]; status?: ProjectsStatus }) {
   const [active, setActive] = useState<string>("All");
   const filters = ["All", ...CATEGORIES];
@@ -25,8 +16,6 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
     () => (active === "All" ? projects : projects.filter((p) => normalizeCategory(p) === active)),
     [projects, active]
   );
-
-  const single = visible.length === 1;
 
   return (
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
@@ -53,7 +42,7 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
               type="button"
               aria-pressed={on}
               onClick={() => setActive(f)}
-              className={`relative px-4 py-2 rounded-full text-[11px] font-mono uppercase tracking-[0.12em] border transition-colors duration-250 ${
+              className={`relative min-h-11 rounded-full px-4 py-2 text-[11px] font-mono uppercase tracking-[0.12em] border transition-all duration-250 active:scale-[0.985] ${
                 on
                   ? "border-[var(--button-bg)] text-[var(--button-fg)]"
                   : "border-[var(--border)] bg-[var(--surface)]/50 text-[var(--muted)] hover:text-[var(--foreground)] hover:border-[var(--foreground)]/40"
@@ -73,21 +62,22 @@ export default function WorkGrid({ projects, status = "ok" }: { projects: Projec
       </div>
 
       {visible.length > 0 ? (
-        <div className="mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-8 lg:gap-x-12 gap-y-14 lg:gap-y-20 items-start">
-          {visible.map((project, i) => {
-            const slot = SLOTS[i % SLOTS.length];
-            return (
-              <ProjectCard
-                key={project.slug}
-                project={project}
-                aspect={slot.aspect}
-                respectAspect={true}
-                sizes={single ? "(max-width: 1024px) 100vw, 70vw" : slot.sizes}
-                priority={i < 2}
-                className={single ? "lg:col-span-8" : `${slot.span} ${slot.offset}`}
-              />
-            );
-          })}
+        <div className="mt-10 sm:mt-14 columns-1 md:columns-2 xl:columns-3 gap-x-8 lg:gap-x-12">
+          {visible.map((project, i) => (
+            <ProjectCard
+              key={project.slug}
+              project={project}
+              sizes={
+                project.displaySize === "featured"
+                  ? "(max-width: 768px) 100vw, 900px"
+                  : "(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+              }
+              priority={i < 2}
+              editorial
+              featuredSize={project.displaySize === "featured"}
+              className="mb-14 inline-block w-full break-inside-avoid align-top"
+            />
+          ))}
         </div>
       ) : (
         <ProjectsNotice status={projects.length === 0 ? status : "ok"} filtered={projects.length > 0} />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Navigation from "@/layout/Navigation";
 import Footer from "@/layout/Footer";
+import Contact from "@/components/common/Contact";
 import WorkGrid from "@/components/common/WorkGrid";
 import FloatingActions from "@/components/ui/FloatingActions";
 import { getProjectsResult } from "@/lib/projects";
@@ -20,11 +21,12 @@ export default async function WorkPage() {
   return (
     <div className="min-h-screen font-sans bg-[var(--background)] text-[var(--foreground)]">
       <Navigation />
-      <main id="main" className="pt-[4.5rem] pb-24 sm:pb-28 lg:pb-32">
+      <main id="main" className="pt-[4.5rem]">
         <div className="pt-12 sm:pt-16">
           <WorkGrid projects={projects} status={status} />
         </div>
       </main>
+      <Contact />
       <FloatingActions show={true} />
       <Footer />
     </div>

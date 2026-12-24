@@ -1,4 +1,6 @@
 import type { Project, ProjectImage, ProjectVideo } from "@/types";
+import { googleDrivePreviewUrl } from "@/lib/google-drive";
+import { normalizeProjectDisplaySize, type ProjectDisplaySize } from "@/lib/project-display-size";
 
 /**
  * Minimal read-only Supabase (PostgREST) client.
@@ -27,6 +29,9 @@ interface MediaRow {
   sort_order: number | null;
   width: number | null;
   height: number | null;
+  video_provider?: string | null;
+  video_id?: string | null;
+  thumbnail_path?: string | null;
 }
 
 export interface ProjectRow {
@@ -47,6 +52,7 @@ export interface ProjectRow {
   external_platform?: string | null;
   external_url?: string | null;
   external_label?: string | null;
+  display_size?: ProjectDisplaySize | null;
   featured: boolean;
   published: boolean;
   sort_order: number | null;
@@ -54,17 +60,27 @@ export interface ProjectRow {
   project_media?: MediaRow[] | null;
 }
 
-const BASE_SELECT = [
+const PROJECT_SELECT = [
   "id,title,slug,category,short_description,description,client,project_year,role,tools",
   "cover_image_path,cover_image_width,cover_image_height,video_url,featured,published,sort_order,created_at",
-  "project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height)",
 ].join(",");
 
+const PROJECT_SELECT_WITH_DISPLAY_SIZE = `${PROJECT_SELECT},display_size`;
 const SELECT = [
-  "id,title,slug,category,short_description,description,client,project_year,role,tools",
-  "cover_image_path,cover_image_width,cover_image_height,video_url,external_platform,external_url,external_label,featured,published,sort_order,created_at",
-  "project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height)",
+  PROJECT_SELECT_WITH_DISPLAY_SIZE.replace(
+    "video_url,featured",
+    "video_url,external_platform,external_url,external_label,featured"
+  ),
 ].join(",");
+const LEGACY_SELECT = PROJECT_SELECT_WITH_DISPLAY_SIZE;
+
+const MEDIA_FIELDS =
+  "project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height,video_provider,video_id,thumbnail_path)";
+const LEGACY_MEDIA_FIELDS = "project_media(id,media_path,media_type,alt_text,caption,sort_order,width,height)";
+const DETAIL_SELECT = `${SELECT},${MEDIA_FIELDS}`;
+const LEGACY_DETAIL_SELECT = `${LEGACY_SELECT},${LEGACY_MEDIA_FIELDS}`;
+const BASE_DETAIL_SELECT = `${PROJECT_SELECT_WITH_DISPLAY_SIZE},${LEGACY_MEDIA_FIELDS}`;
+const LEGACY_BASE_DETAIL_SELECT = `${PROJECT_SELECT},${LEGACY_MEDIA_FIELDS}`;
 
 /** Maps a database row to the site-wide `Project` shape. */
 export function mapProjectRow(row: ProjectRow): Project {
@@ -77,10 +93,35 @@ export function mapProjectRow(row: ProjectRow): Project {
       caption: m.caption || undefined,
       width: m.width ?? undefined,
       height: m.height ?? undefined,
+      sortOrder: m.sort_order ?? undefined,
     }));
   const videos: ProjectVideo[] = media
     .filter((m) => m.media_type === "video")
-    .map((m) => ({ url: storageUrl(m.media_path), title: m.alt_text || undefined, caption: m.caption || undefined }));
+    .flatMap((m) => {
+      const url =
+        m.video_provider === "google_drive"
+          ? googleDrivePreviewUrl(m.video_id || "")
+          : storageUrl(m.media_path);
+      if (!url) return [];
+      return [{
+        url,
+        title: m.alt_text || undefined,
+        caption: m.caption || undefined,
+        thumbnail: m.thumbnail_path
+          ? storageUrl(m.thumbnail_path)
+          : m.video_provider === "google_drive"
+            ? undefined
+            : storageUrl(row.cover_image_path),
+        width: m.width ?? undefined,
+        height: m.height ?? undefined,
+        sortOrder: m.sort_order ?? undefined,
+      }];
+    });
+  const coverMedia = media.find((m) =>
+    m.media_type === "video"
+      ? m.thumbnail_path === row.cover_image_path
+      : m.media_path === row.cover_image_path
+  );
 
   return {
     slug: row.slug,
@@ -93,13 +134,14 @@ export function mapProjectRow(row: ProjectRow): Project {
     role: row.role || undefined,
     tools: row.tools && row.tools.length ? row.tools : undefined,
     image: storageUrl(row.cover_image_path),
-    imageWidth: row.cover_image_width ?? undefined,
-    imageHeight: row.cover_image_height ?? undefined,
+    imageWidth: row.cover_image_width ?? coverMedia?.width ?? undefined,
+    imageHeight: row.cover_image_height ?? coverMedia?.height ?? undefined,
     images: images.length ? images : undefined,
     videoUrl: row.video_url || undefined,
     externalPlatform: row.external_platform || undefined,
     externalUrl: row.external_url || undefined,
     externalLabel: row.external_label || undefined,
+    displaySize: normalizeProjectDisplaySize(row.display_size),
     videos: videos.length ? videos : undefined,
     featured: row.featured,
     published: row.published,
@@ -108,26 +150,42 @@ export function mapProjectRow(row: ProjectRow): Project {
   };
 }
 
-/** Fetches all published projects with their media. Throws on any failure. */
-export async function fetchPublishedProjectRows(): Promise<ProjectRow[]> {
+async function fetchProjectRows(select: string, filter: string): Promise<Response> {
   const headers = { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, Accept: "application/json" };
-  const url = `${SUPABASE_URL}/rest/v1/projects?select=${encodeURIComponent(SELECT)}&published=eq.true&order=sort_order.asc,created_at.desc`;
-  let res = await fetch(url, {
+  const url = `${SUPABASE_URL}/rest/v1/projects?select=${encodeURIComponent(select)}&${filter}`;
+  return fetch(url, {
     headers,
     next: { revalidate: 60, tags: ["projects"] },
     signal: AbortSignal.timeout(8000),
   });
-  // Fallback if the optional external_reference migration has not been applied yet.
-  if (res.status === 400) {
-    const fallbackUrl = `${SUPABASE_URL}/rest/v1/projects?select=${encodeURIComponent(BASE_SELECT)}&published=eq.true&order=sort_order.asc,created_at.desc`;
-    res = await fetch(fallbackUrl, {
-      headers,
-      next: { revalidate: 60, tags: ["projects"] },
-      signal: AbortSignal.timeout(8000),
-    });
-  }
+}
+
+async function parseProjectRows(res: Response): Promise<ProjectRow[]> {
   if (!res.ok) throw new Error(`Supabase responded ${res.status}`);
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error("Unexpected Supabase response");
   return data as ProjectRow[];
+}
+
+/** Fetches only project summaries; gallery media is loaded on project detail pages. */
+export async function fetchPublishedProjectRows(): Promise<ProjectRow[]> {
+  let res = await fetchProjectRows(SELECT, "published=eq.true&order=sort_order.asc,created_at.desc");
+  if (res.status === 400) {
+    res = await fetchProjectRows(LEGACY_SELECT, "published=eq.true&order=sort_order.asc,created_at.desc");
+  }
+  if (res.status === 400) {
+    res = await fetchProjectRows(PROJECT_SELECT, "published=eq.true&order=sort_order.asc,created_at.desc");
+  }
+  return parseProjectRows(res);
+}
+
+/** Fetches one published project together with its ordered media gallery. */
+export async function fetchPublishedProjectBySlug(slug: string): Promise<ProjectRow | undefined> {
+  const filter = `slug=eq.${encodeURIComponent(slug)}&published=eq.true&limit=1`;
+  let res = await fetchProjectRows(DETAIL_SELECT, filter);
+  if (res.status === 400) res = await fetchProjectRows(LEGACY_DETAIL_SELECT, filter);
+  if (res.status === 400) res = await fetchProjectRows(BASE_DETAIL_SELECT, filter);
+  if (res.status === 400) res = await fetchProjectRows(LEGACY_BASE_DETAIL_SELECT, filter);
+  const rows = await parseProjectRows(res);
+  return rows[0];
 }

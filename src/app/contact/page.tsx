@@ -16,7 +16,7 @@ export default function ContactPage() {
     <div className="min-h-screen font-sans bg-[var(--background)] text-[var(--foreground)]">
       <Navigation />
       <main id="main" className="pt-[4.5rem]">
-        <Contact />
+        <Contact showFormByDefault={true} />
       </main>
       <Footer />
     </div>

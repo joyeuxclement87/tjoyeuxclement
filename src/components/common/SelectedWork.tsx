@@ -5,23 +5,14 @@ import ProjectCard from "@/components/common/ProjectCard";
 import ProjectsNotice from "@/components/common/ProjectsNotice";
 import type { ProjectsStatus } from "@/lib/projects";
 
-// Alternating asymmetric slots keep the curated grid editorial, not uniform.
-const SLOTS = [
-  { span: "lg:col-span-7", aspect: "aspect-[16/10]", offset: "", sizes: "(max-width: 1024px) 100vw, 58vw" },
-  { span: "lg:col-span-5", aspect: "aspect-[4/5]", offset: "lg:mt-14", sizes: "(max-width: 1024px) 100vw, 42vw" },
-  { span: "lg:col-span-5", aspect: "aspect-[4/5]", offset: "", sizes: "(max-width: 1024px) 100vw, 42vw" },
-  { span: "lg:col-span-7", aspect: "aspect-[16/10]", offset: "lg:mt-12", sizes: "(max-width: 1024px) 100vw, 58vw" },
-];
-
 export default function SelectedWork({ projects, status = "ok" }: { projects: Project[]; status?: ProjectsStatus }) {
   const items = projects.slice(0, 4);
-  const single = items.length === 1;
 
   return (
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="bg-[var(--surface)]/45 text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
+      className="bg-[var(--surface-soft)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -39,28 +30,23 @@ export default function SelectedWork({ projects, status = "ok" }: { projects: Pr
           >
             <span>View all projects</span>
             <TbArrowUpRight
-              className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               strokeWidth={1.75}
             />
           </Link>
         </div>
 
         {items.length > 0 ? (
-          <div className="mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-8 lg:gap-x-12 gap-y-14 lg:gap-y-20 items-start">
-            {items.map((project, i) => {
-              const slot = SLOTS[i];
-              return (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  aspect={slot.aspect}
-                  respectAspect={true}
-                  sizes={single ? "(max-width: 1024px) 100vw, 70vw" : slot.sizes}
-                  priority={i === 0}
-                  className={single ? "lg:col-span-8" : `${slot.span} ${slot.offset}`}
-                />
-              );
-            })}
+          <div className="mt-10 sm:mt-14 columns-1 md:columns-2 gap-x-8 lg:gap-x-12">
+            {items.map((project, i) => (
+              <ProjectCard
+                key={project.slug}
+                project={project}
+                sizes="(max-width: 768px) 100vw, 50vw"
+                priority={i === 0}
+                className="mb-14 inline-block w-full break-inside-avoid align-top"
+              />
+            ))}
           </div>
         ) : (
           <ProjectsNotice status={status} />

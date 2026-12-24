@@ -1,6 +1,11 @@
 import { cache } from "react";
 import type { Project } from "@/types";
-import { fetchPublishedProjectRows, isSupabaseConfigured, mapProjectRow } from "@/lib/supabase";
+import {
+  fetchPublishedProjectBySlug,
+  fetchPublishedProjectRows,
+  isSupabaseConfigured,
+  mapProjectRow,
+} from "@/lib/supabase";
 import { filterPublished, selectFeatured, slugify } from "@/lib/project-utils";
 
 /**
@@ -50,9 +55,11 @@ export async function getFeaturedProjects(limit = 4): Promise<Project[]> {
   return selectFeatured(await getPublishedProjects(), limit);
 }
 
-export async function getProjectBySlug(slug: string): Promise<Project | undefined> {
-  return (await getPublishedProjects()).find((p) => p.slug === slug);
-}
+export const getProjectBySlug = cache(async (slug: string): Promise<Project | undefined> => {
+  if (!isSupabaseConfigured) return undefined;
+  const row = await fetchPublishedProjectBySlug(slug);
+  return row ? mapProjectRow(row) : undefined;
+});
 
 export async function getAdjacentProjects(slug: string) {
   const all = await getPublishedProjects();

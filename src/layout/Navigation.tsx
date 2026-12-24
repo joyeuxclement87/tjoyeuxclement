@@ -141,7 +141,7 @@ export default function Navigation({ activeSection }: { activeSection?: string }
               className="group btn-interactive btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-[11px] font-medium uppercase tracking-[0.14em]"
             >
               <span>Let&apos;s collaborate</span>
-              <TbArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
+              <TbArrowUpRight className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
             </Link>
           </div>
 

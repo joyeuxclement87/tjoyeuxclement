@@ -40,7 +40,7 @@ export default async function AdminOverviewPage() {
         </div>
         <Link
           href="/admin/projects/new"
-          className="self-start sm:self-auto inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] hover:opacity-85 transition-opacity"
+          className="btn-interactive btn-primary self-start sm:self-auto inline-flex items-center gap-2 rounded-full bg-[var(--button-bg)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
         >
           + Add project
         </Link>
@@ -90,7 +90,7 @@ export default async function AdminOverviewPage() {
             </p>
             <Link
               href="/admin/projects/new"
-              className="mt-4 inline-flex items-center px-5 py-2.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em]"
+              className="btn-interactive btn-primary mt-4 inline-flex items-center rounded-full bg-[var(--button-bg)] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
             >
               Create first project
             </Link>

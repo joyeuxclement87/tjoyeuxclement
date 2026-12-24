@@ -1,4 +1,5 @@
 import type { Project } from "@/types";
+import { googleDrivePreviewUrl } from "@/lib/google-drive";
 
 export const CATEGORIES = [
   "Graphic design",
@@ -47,11 +48,16 @@ export type VideoEmbed =
   | { kind: "file"; src: string }
   | { kind: "iframe"; src: string };
 
-/** Turns a YouTube / Vimeo link into an embeddable URL; anything else is treated as a hosted file. */
+/** Turns supported provider links into embed URLs; anything else is a hosted file. */
 export function getVideoEmbed(url: string): VideoEmbed {
   try {
     const u = new URL(url);
     const host = u.hostname.replace(/^www\./, "");
+    if (host === "drive.google.com") {
+      const driveMatch = u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,200})\/preview\/?$/);
+      const src = driveMatch ? googleDrivePreviewUrl(driveMatch[1]) : null;
+      if (src) return { kind: "iframe", src };
+    }
     if (host === "youtu.be") return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}` };
     if (host === "youtube.com" || host === "m.youtube.com") {
       const id = u.searchParams.get("v") || (u.pathname.startsWith("/embed/") ? u.pathname.split("/")[2] : "");
