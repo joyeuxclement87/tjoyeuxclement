@@ -9,7 +9,6 @@ import { getAdjacentProjects, getProjectBySlug, getProjectsResult, getPublishedP
 import ProjectsNotice from "@/components/common/ProjectsNotice";
 import { getProjectLayout, normalizeCategory } from "@/lib/project-utils";
 import ToolBadge from "@/components/ui/ToolBadge";
-import FloatingActions from "@/components/ui/FloatingActions";
 import ProjectCard from "@/components/common/ProjectCard";
 import ProjectGallery from "@/components/project/ProjectGallery";
 import VideoPlayer from "@/components/project/VideoPlayer";
@@ -48,6 +47,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 const label = "font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]";
+const pill =
+  "btn-interactive inline-flex items-center gap-2 rounded-full px-5 py-3 min-h-11 text-[11px] font-medium uppercase tracking-[0.14em]";
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -81,7 +82,7 @@ function Cover({ project, category }: { project: Project; category: string }) {
 
   return (
     <div
-      className={`overflow-hidden rounded-card border border-[var(--border)] bg-[var(--surface)] sm:rounded-frame ${
+      className={`overflow-hidden rounded-[20px] sm:rounded-[24px] bg-[var(--surface)] border border-[var(--border)] ${
         portrait ? "mx-auto max-w-[min(100%,760px)]" : ""
       }`}
     >
@@ -288,42 +289,20 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           </div>
 
           {hasLinks && (
-            <div className="mt-6 flex flex-wrap gap-3.5">
+            <div className="mt-6 flex flex-wrap gap-3">
               {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group cta-interactive cta-primary inline-flex items-center gap-4 pl-6 pr-1.5 text-xs font-medium"
-                >
-                  <span>Visit live site</span>
-                  <span className="cta-primary-arrow inline-flex shrink-0 items-center justify-center">
-                    <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  </span>
+                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className={`${pill} btn-primary bg-[var(--button-bg)] text-[var(--button-fg)]`}>
+                  Visit live site ↗
                 </a>
               )}
               {project.caseStudyUrl && project.caseStudyUrl !== "#" && (
-                <a
-                  href={project.caseStudyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group cta-interactive cta-secondary inline-flex items-center gap-3 px-6 text-xs font-medium"
-                >
-                  <span>Case study</span>
-                  <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <a href={project.caseStudyUrl} target="_blank" rel="noopener noreferrer" className={`${pill} btn-secondary border border-[var(--border)] hover:border-[var(--foreground)]`}>
+                  Case study ↗
                 </a>
               )}
               {project.type === "pdf" && project.pdfUrl && (
-                <a
-                  href={project.pdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group cta-interactive cta-primary inline-flex items-center gap-4 pl-6 pr-1.5 text-xs font-medium"
-                >
-                  <span>Open PDF</span>
-                  <span className="cta-primary-arrow inline-flex shrink-0 items-center justify-center">
-                    <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  </span>
+                <a href={project.pdfUrl} target="_blank" rel="noopener noreferrer" className={`${pill} btn-primary bg-[var(--button-bg)] text-[var(--button-fg)]`}>
+                  Open PDF ↗
                 </a>
               )}
             </div>
@@ -346,7 +325,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                   {project.externalLabel || "View original post"}
                 </span>
                 <TbArrowUpRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 ease-editorial group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
@@ -403,22 +382,22 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           )}
 
           {/* 5 · Navigation */}
-          <nav aria-label="More projects" className="mt-16 sm:mt-24 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-6 border-t border-[var(--border)]">
+          <nav aria-label="More projects" className="mt-16 sm:mt-24 grid grid-cols-1 sm:grid-cols-2 border-t border-[var(--border)]">
             {prev ? (
-              <Link href={`/work/${prev.slug}`} className="group rounded-card px-4 py-7 transition-colors duration-300 ease-editorial hover:bg-[var(--hover)] sm:px-6">
-                <span className={`${label} inline-flex items-center gap-1.5 transition-transform duration-300 ease-editorial group-hover:-translate-x-0.5`}>← Previous project</span>
-                <span className="mt-2 block font-editorial text-[2rem] leading-tight group-hover:italic">{prev.title}</span>
+              <Link href={`/work/${prev.slug}`} className="group py-8 sm:pr-8 hover:bg-[var(--hover)] transition-colors">
+                <span className={label}>← Previous project</span>
+                <span className="block mt-2 font-editorial text-[2rem] leading-tight group-hover:italic">{prev.title}</span>
               </Link>
             ) : <span className="hidden sm:block" />}
             {next ? (
-              <Link href={`/work/${next.slug}`} className="group rounded-card px-4 py-7 transition-colors duration-300 ease-editorial hover:bg-[var(--hover)] sm:px-6 sm:text-right">
-                <span className={`${label} inline-flex items-center gap-1.5 transition-transform duration-300 ease-editorial group-hover:translate-x-0.5`}>Next project →</span>
-                <span className="mt-2 block font-editorial text-[2rem] leading-tight group-hover:italic">{next.title}</span>
+              <Link href={`/work/${next.slug}`} className="group py-8 sm:pl-8 sm:text-right sm:border-l border-[var(--border)] hover:bg-[var(--hover)] transition-colors">
+                <span className={label}>Next project →</span>
+                <span className="block mt-2 font-editorial text-[2rem] leading-tight group-hover:italic">{next.title}</span>
               </Link>
             ) : <span />}
           </nav>
 
-          <div className="mt-6 flex flex-col sm:flex-row sm:items-end justify-between gap-8 pt-12 pb-4 border-t border-[var(--border)]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-8 pt-12 pb-4 border-t border-[var(--border)]">
             <div>
               <p className="font-editorial text-[clamp(2rem,4vw,3.25rem)] leading-[1.02] tracking-[-0.02em]">
                 Have a project <em className="italic">in mind?</em>
@@ -429,18 +408,14 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </div>
             <Link
               href="/contact"
-              className="group cta-interactive cta-primary self-start sm:self-auto inline-flex items-center gap-4 pl-6 pr-1.5 text-xs font-medium"
+              className={`${pill} btn-primary self-start sm:self-auto bg-[var(--button-bg)] text-[var(--button-fg)] min-h-14 px-8`}
             >
-              <span>Start a project</span>
-              <span className="cta-primary-arrow inline-flex shrink-0 items-center justify-center">
-                <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              </span>
+              Start a project ↗
             </Link>
           </div>
         </article>
         </ProjectImageLightboxProvider>
       </main>
-      <FloatingActions show={true} />
       <Footer />
     </div>
   );

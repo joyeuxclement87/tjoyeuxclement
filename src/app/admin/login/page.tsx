@@ -3,13 +3,12 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { TbArrowUpRight } from "react-icons/tb";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 const labelCls =
   "block text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2";
 const inputCls =
-  "input-field w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)]/50 px-4 py-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)]/50 hover:border-[var(--foreground)]/35";
+  "w-full bg-transparent border-0 border-b border-[var(--border)] py-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)]/50 outline-none transition-colors duration-200 focus:border-[var(--accent)] rounded-none";
 
 function LoginForm() {
   const router = useRouter();
@@ -128,10 +127,9 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="btn-interactive btn-primary w-full min-h-12 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-60"
+            className="btn-interactive btn-primary w-full min-h-12 px-6 py-3 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-60"
           >
-            <span>{loading ? "Signing in…" : "Sign in"}</span>
-            {!loading && <TbArrowUpRight className="btn-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
+            {loading ? "Signing in…" : "Sign in ↗"}
           </button>
         </form>
       </main>

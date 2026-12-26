@@ -11,9 +11,8 @@ import {
   SiTiktok,
   SiX,
 } from "react-icons/si";
-import { TbArrowUpRight, TbCheck, TbChevronDown, TbCopy } from "react-icons/tb";
+import { TbArrowUpRight, TbBrandTelegram, TbCheck, TbCopy } from "react-icons/tb";
 import { SITE, socialLinks } from "@/lib/site";
-import { MOTION_EASE, MOTION_VIEWPORT } from "@/components/ui/Reveal";
 
 const SOCIAL_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   Behance: SiBehance,
@@ -25,6 +24,7 @@ const SOCIAL_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   GitHub: SiGithub,
 };
 
+const EASE = [0.22, 1, 0.36, 1] as const;
 const EMAIL = SITE.email;
 
 const projectTypes = [
@@ -47,15 +47,9 @@ type Errors = Partial<Record<"name" | "email" | "message", string>>;
 const label =
   "block text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2";
 const field =
-  "input-field w-full rounded-field border border-[var(--border)] bg-[var(--background)] px-4 py-3.5 text-base text-[var(--foreground)] placeholder:text-[var(--muted)]/60 hover:border-[var(--foreground)]/35";
+  "input-field w-full bg-[var(--background)] border border-[var(--border)] rounded-[14px] px-4 py-3.5 text-base text-[var(--foreground)] placeholder:text-[var(--muted)]/60 hover:border-[var(--foreground)]/35";
 
-export default function Contact({
-  showFormByDefault = false,
-  overlap = true,
-}: {
-  showFormByDefault?: boolean;
-  overlap?: boolean;
-}) {
+export default function Contact({ showFormByDefault = false }: { showFormByDefault?: boolean }) {
   const [formOpen, setFormOpen] = useState(showFormByDefault);
   const [copied, setCopied] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
@@ -136,15 +130,15 @@ export default function Contact({
   return (
     <section
       id="contact"
-      className={`section-sheet ${overlap ? "" : "mt-0"} rounded-t-panel bg-[var(--surface-soft)] py-24 text-[var(--foreground)] transition-colors duration-300 sm:py-28 lg:py-36`}
+      className="rounded-t-[28px] bg-[var(--surface-soft)] text-[var(--foreground)] py-24 sm:py-28 lg:py-36 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         {/* Closing Statement */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={MOTION_VIEWPORT}
-          transition={{ duration: 0.7, ease: MOTION_EASE }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.7, ease: EASE }}
           className="mx-auto max-w-3xl text-center"
         >
           <h2 className="font-editorial font-normal tracking-[-0.03em] leading-[0.96] text-[clamp(2.75rem,6vw,5.25rem)]">
@@ -163,47 +157,33 @@ export default function Contact({
                 setFormOpen((v) => !v);
               }}
               aria-expanded={formOpen}
-              className="group cta-interactive cta-primary inline-flex w-full items-center justify-center gap-4 pl-6 pr-1.5 text-xs font-medium sm:w-auto"
+              className="group btn-interactive btn-primary inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[var(--button-bg)] px-7 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)] sm:w-auto"
             >
+              <TbBrandTelegram className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               <span>Let&apos;s connect</span>
-              <span className="cta-primary-arrow inline-flex shrink-0 items-center justify-center">
-                <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              </span>
+              <TbArrowUpRight
+                className="btn-arrow w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
             </button>
 
             <button
               type="button"
               onClick={copyEmail}
-              className="group cta-interactive cta-secondary inline-flex w-full items-center justify-center gap-3 px-6 text-xs font-medium sm:w-auto"
+              className="group btn-interactive btn-secondary inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--background)] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--foreground)] sm:w-auto"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                {copied ? (
-                  <motion.span
-                    key="copied"
-                    initial={{ opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.92 }}
-                    transition={{ duration: 0.16, ease: MOTION_EASE }}
-                    className="inline-flex items-center gap-2.5"
-                  >
-                    <TbCheck className="w-4 h-4 text-[var(--success)]" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Email copied</span>
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="copy"
-                    initial={{ opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.92 }}
-                    transition={{ duration: 0.16, ease: MOTION_EASE }}
-                    className="inline-flex items-center gap-2.5"
-                  >
-                    <TbCopy className="w-4 h-4 text-[var(--muted)]" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Copy email</span>
-                  </motion.span>
-                )}
-              </AnimatePresence>
-              <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              {copied ? (
+                <>
+                  <TbCheck className="w-4 h-4 text-[var(--success)]" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Email copied</span>
+                </>
+              ) : (
+                <>
+                  <TbCopy className="w-4 h-4 text-[var(--muted)]" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Copy email</span>
+                </>
+              )}
             </button>
           </div>
 
@@ -227,7 +207,7 @@ export default function Contact({
                       rel="noopener noreferrer"
                       aria-label={s.name}
                       title={s.name}
-                      className="icon-circle inline-flex items-center justify-center w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted)]"
+                      className="icon-circle inline-flex items-center justify-center w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted)]"
                     >
                       {Icon ? <Icon className="w-4 h-4" aria-hidden="true" /> : <span className="text-xs font-mono">{s.name.slice(0, 2)}</span>}
                     </a>
@@ -246,17 +226,11 @@ export default function Contact({
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.35, ease: MOTION_EASE }}
-              className="mx-auto mt-12 max-w-3xl rounded-frame border border-[var(--border)] bg-[var(--background)] p-6 sm:mt-14 sm:p-10"
+              transition={{ duration: 0.35, ease: EASE }}
+              className="mx-auto mt-12 max-w-3xl rounded-[20px] border border-[var(--border)] bg-[var(--background)] p-6 sm:mt-14 sm:p-10"
             >
               {succeeded ? (
-                <motion.div
-                  role="status"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, ease: MOTION_EASE }}
-                  className="py-4"
-                >
+                <div role="status" className="py-4">
                   <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--success)] mb-3">
                     Inquiry sent
                   </p>
@@ -269,7 +243,7 @@ export default function Contact({
                       {EMAIL}
                     </a>.
                   </p>
-                </motion.div>
+                </div>
               ) : (
                 <form onSubmit={onSubmit} noValidate className="space-y-7" aria-busy={busy}>
                   <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
@@ -291,34 +265,20 @@ export default function Contact({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
                       <label htmlFor="projectType" className={label}>Project type</label>
-                      <div className="relative">
-                        <select id="projectType" name="projectType" defaultValue="" className={`${field} cursor-pointer appearance-none pr-10`}>
-                          <option value="" disabled>Select one</option>
-                          {projectTypes.map((t) => <option key={t} value={t} className="text-black">{t}</option>)}
-                        </select>
-                        <TbChevronDown
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
-                          strokeWidth={1.75}
-                        />
-                      </div>
+                      <select id="projectType" name="projectType" defaultValue="" className={`${field} cursor-pointer`}>
+                        <option value="" disabled>Select one</option>
+                        {projectTypes.map((t) => <option key={t} value={t} className="text-black">{t}</option>)}
+                      </select>
                     </div>
                     <div>
                       <label htmlFor="budget" className={label}>Budget range <span className="normal-case tracking-normal">(optional)</span></label>
-                      <div className="relative">
-                        <select id="budget" name="budget" defaultValue="" className={`${field} cursor-pointer appearance-none pr-10`}>
-                          <option value="">Prefer to discuss</option>
-                          {budgets.map((b) => <option key={b} value={b} className="text-black">{b}</option>)}
-                        </select>
-                        <TbChevronDown
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
-                          strokeWidth={1.75}
-                        />
-                      </div>
+                      <select id="budget" name="budget" defaultValue="" className={`${field} cursor-pointer`}>
+                        <option value="">Prefer to discuss</option>
+                        {budgets.map((b) => <option key={b} value={b} className="text-black">{b}</option>)}
+                      </select>
                     </div>
                   </div>
 
@@ -341,12 +301,10 @@ export default function Contact({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="group cta-interactive cta-primary w-full sm:w-auto inline-flex items-center justify-center gap-4 pl-6 pr-1.5 text-xs font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="group btn-interactive btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-12 px-8 py-3.5 rounded-full bg-[var(--button-bg)] text-[var(--button-fg)] text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <span>{busy ? "Sending…" : "Send project inquiry"}</span>
-                    <span className="cta-primary-arrow inline-flex shrink-0 items-center justify-center">
-                      <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} />
-                    </span>
+                    <TbArrowUpRight className="btn-arrow w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
                   </button>
                 </form>
               )}

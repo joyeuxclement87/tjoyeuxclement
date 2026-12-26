@@ -5,12 +5,13 @@ import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { TbArrowUpRight } from "react-icons/tb";
-import { MOTION_EASE, MOTION_VIEWPORT } from "@/components/ui/Reveal";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const reveal = {
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: MOTION_VIEWPORT,
+  viewport: { once: true, margin: "-60px" },
 };
 
 export default function About() {
@@ -25,7 +26,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="section-sheet bg-[var(--background)] py-20 text-[var(--foreground)] transition-colors duration-300 sm:py-24 lg:py-32"
+      className="bg-[var(--background)] text-[var(--foreground)] py-20 sm:py-24 lg:py-32 transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 xl:gap-24 items-start">
@@ -33,10 +34,10 @@ export default function About() {
           <motion.div
             ref={imageRef}
             {...reveal}
-            transition={{ duration: 0.9, ease: MOTION_EASE }}
+            transition={{ duration: 0.9, ease: EASE }}
             className="lg:col-span-5 w-full max-w-[460px] lg:max-w-none lg:sticky lg:top-28"
           >
-            <div className="group relative aspect-[7/8] w-full overflow-hidden rounded-frame bg-[var(--surface)]">
+            <div className="relative aspect-[7/8] w-full overflow-hidden rounded-[24px] bg-[var(--surface)]">
               <motion.div
                 style={{ y: imageY }}
                 className="absolute inset-x-0 -inset-y-[6%]"
@@ -46,7 +47,7 @@ export default function About() {
                   alt="T. Joyeux Clement"
                   fill
                   sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="object-cover object-[50%_20%] transition-transform duration-700 ease-editorial group-hover:scale-[1.035]"
+                  className="object-cover object-[50%_20%]"
                 />
               </motion.div>
             </div>
@@ -60,7 +61,7 @@ export default function About() {
           <div className="lg:col-span-7 flex flex-col">
             <motion.p
               {...reveal}
-              transition={{ duration: 0.6, ease: MOTION_EASE }}
+              transition={{ duration: 0.6, ease: EASE }}
               className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--accent)] mb-5"
             >
               About
@@ -71,8 +72,8 @@ export default function About() {
                 <motion.span
                   initial={{ y: "105%" }}
                   whileInView={{ y: "0%" }}
-                  viewport={MOTION_VIEWPORT}
-                  transition={{ duration: 0.85, ease: MOTION_EASE }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.85, ease: EASE }}
                   className="block"
                 >
                   Behind the <em className="italic">work.</em>
@@ -82,7 +83,7 @@ export default function About() {
 
             <motion.p
               {...reveal}
-              transition={{ duration: 0.7, delay: 0.1, ease: MOTION_EASE }}
+              transition={{ duration: 0.7, delay: 0.1, ease: EASE }}
               className="mt-8 max-w-2xl font-editorial text-[1.6rem] sm:text-[1.9rem] leading-[1.25] tracking-[-0.01em] text-[var(--foreground)]"
             >
               I&apos;m Joyeux Clement, a multidisciplinary creative passionate about
@@ -91,7 +92,7 @@ export default function About() {
 
             <motion.div
               {...reveal}
-              transition={{ duration: 0.7, delay: 0.16, ease: MOTION_EASE }}
+              transition={{ duration: 0.7, delay: 0.16, ease: EASE }}
               className="mt-6 max-w-xl space-y-4 text-[1rem] leading-[1.7] text-[var(--muted)]"
             >
               <p>
@@ -108,24 +109,22 @@ export default function About() {
             {/* Work & Contact CTAs */}
             <motion.div
               {...reveal}
-              transition={{ duration: 0.6, delay: 0.22, ease: MOTION_EASE }}
-              className="mt-10 flex flex-wrap items-center gap-4"
+              transition={{ duration: 0.6, delay: 0.22, ease: EASE }}
+              className="mt-10 flex flex-wrap items-center gap-6"
             >
               <Link
                 href="/work"
-                className="group cta-interactive cta-primary inline-flex items-center gap-4 pl-6 pr-1.5 text-xs font-medium"
+                className="group btn-interactive btn-primary inline-flex items-center gap-2 rounded-full bg-[var(--button-bg)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--button-fg)]"
               >
                 <span>View my work</span>
-                <span className="cta-primary-arrow inline-flex shrink-0 items-center justify-center">
-                  <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} />
-                </span>
+                <TbArrowUpRight className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
               </Link>
               <Link
                 href="/contact"
-                className="group cta-interactive cta-secondary inline-flex items-center gap-3 px-6 text-xs font-medium"
+                className="group btn-interactive btn-secondary inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--foreground)]"
               >
                 <span>Get in touch</span>
-                <TbArrowUpRight className="cta-arrow w-4 h-4" strokeWidth={1.75} />
+                <TbArrowUpRight className="btn-arrow w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
               </Link>
             </motion.div>
           </div>

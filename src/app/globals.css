@@ -21,11 +21,6 @@
   --button-fg: #F6F4EF;
   --nav-scrolled: rgba(246, 244, 239, 0.94);
   --success: #166534;
-  --radius-field: 14px;
-  --radius-card: 20px;
-  --radius-frame: 24px;
-  --radius-panel: 32px;
-  --shadow-float: 0 12px 32px -14px rgba(20, 20, 18, 0.28), 0 2px 6px rgba(20, 20, 18, 0.06);
   color-scheme: light;
 }
 
@@ -47,14 +42,7 @@
   --button-fg: #0E0F0E;
   --nav-scrolled: rgba(14, 15, 14, 0.94);
   --success: #22c55e;
-  --shadow-float: 0 16px 36px -14px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
-}
-
-@media (max-width: 639px) {
-  :root {
-    --radius-panel: 24px;
-  }
 }
 
 @layer base {
@@ -75,25 +63,9 @@
     background-color: var(--accent-dot);
     color: #141412;
   }
-
-  /* Keep anchored sections clear of the fixed navigation */
-  section[id],
-  main[id] {
-    scroll-margin-top: 5.5rem;
-  }
 }
 
 @layer components {
-  /* Layered editorial section: each tinted band tucks under the previous
-     one and reveals rounded top corners + a hairline seam. */
-  .section-sheet {
-    position: relative;
-    margin-top: calc(var(--radius-panel) * -1);
-    border-top-left-radius: var(--radius-panel);
-    border-top-right-radius: var(--radius-panel);
-    border-top: 1px solid var(--border);
-  }
-
   .loading-logo {
     @apply text-2xl font-display text-gradient animate-pulse;
   }
@@ -120,7 +92,6 @@
 
   ::-webkit-scrollbar-thumb {
     background: var(--border);
-    border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
@@ -135,7 +106,6 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    transition: color 240ms ease;
   }
 
   .editorial-link::after {
@@ -153,21 +123,17 @@
 
   .editorial-link:hover::after,
   .editorial-link:focus-visible::after,
-  .editorial-link[data-active="true"]::after,
-  .group:hover .editorial-link::after,
-  .group:focus-visible .editorial-link::after {
+  .editorial-link[data-active="true"]::after {
     transform: scaleX(1);
     transform-origin: left;
   }
 
   /* ── Reusable Micro-Interaction System ── */
-  .btn-interactive,
-  .cta-interactive {
+  .btn-interactive {
     position: relative;
+    overflow: hidden;
     isolation: isolate;
-    cursor: pointer;
     touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
     transition:
       transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 220ms ease,
@@ -176,22 +142,11 @@
       opacity 220ms ease;
   }
 
-  .btn-interactive {
-    overflow: hidden;
-  }
-
   :where(.btn-interactive) {
     min-height: 44px;
   }
 
-  .cta-interactive {
-    overflow: hidden;
-    min-height: 56px;
-    border-radius: 9999px;
-  }
-
-  .btn-interactive::before,
-  .cta-interactive::before {
+  .btn-interactive::before {
     content: "";
     position: absolute;
     left: 50%;
@@ -208,96 +163,45 @@
     pointer-events: none;
   }
 
-  .btn-primary::before,
-  .cta-primary::before {
-    background: color-mix(in srgb, var(--button-fg) 14%, transparent);
-  }
-
-  .btn-secondary::before,
-  .cta-secondary::before {
-    background: var(--hover);
-  }
-
-  .cta-primary {
-    background: var(--button-bg);
-    color: var(--button-fg);
-  }
-
-  .cta-secondary {
-    border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
-    background: transparent;
-    color: var(--foreground);
-  }
-
-  .cta-primary-arrow {
-    width: 44px;
-    height: 44px;
-    border-radius: 9999px;
-    background: var(--button-fg);
-    color: var(--button-bg);
-    transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 220ms ease;
-  }
-
-  .btn-arrow,
-  .cta-arrow {
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .btn-interactive:active:not(:disabled),
-  .cta-interactive:active:not(:disabled) {
+  .btn-interactive:active:not(:disabled) {
     transform: scale(0.985);
     transition-duration: 100ms;
   }
 
-  .btn-interactive:disabled,
-  .cta-interactive:disabled {
-    cursor: not-allowed;
+  .btn-arrow {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-primary::before {
+    background: color-mix(in srgb, var(--button-fg) 14%, transparent);
+  }
+
+  .btn-secondary::before {
+    background: var(--hover);
+  }
+
+  .btn-secondary:hover:not(:disabled),
+  .btn-secondary:focus-visible:not(:disabled) {
+    border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
+    color: var(--foreground);
   }
 
   @media (hover: hover) {
     .btn-interactive:hover:not(:disabled) {
-      transform: translateY(-1px);
+      transform: scale(1.02);
     }
 
-    .cta-interactive:hover:not(:disabled) {
-      transform: translateY(-2px);
-    }
-
-    .btn-interactive:hover:not(:disabled)::before,
-    .cta-interactive:hover:not(:disabled)::before {
+    .btn-interactive:hover:not(:disabled)::before {
       transform: translate(-50%, -50%) scale(1);
       opacity: 1;
     }
 
-    .btn-interactive:hover:not(:disabled) .btn-arrow,
-    .cta-interactive:hover:not(:disabled) .cta-arrow {
+    .btn-interactive:hover:not(:disabled) .btn-arrow {
       transform: translate(2px, -1px);
     }
-
-    .cta-primary:hover:not(:disabled) .cta-primary-arrow {
-      transform: rotate(4deg) scale(1.04);
-    }
-
-    .btn-secondary:hover:not(:disabled),
-    .cta-secondary:hover:not(:disabled),
-    .btn-secondary:focus-visible:not(:disabled),
-    .cta-secondary:focus-visible:not(:disabled) {
-      border-color: color-mix(in srgb, var(--foreground) 42%, transparent);
-      color: var(--foreground);
-    }
   }
 
-  .btn-interactive:focus-visible:not(:disabled),
-  .cta-interactive:focus-visible:not(:disabled) {
-    transform: translateY(-1px);
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
-
-  .btn-interactive:focus-visible:not(:disabled)::before,
-  .cta-interactive:focus-visible:not(:disabled)::before {
+  .btn-interactive:focus-visible:not(:disabled)::before {
     transform: translate(-50%, -50%) scale(0.72);
     opacity: 1;
   }
@@ -312,13 +216,8 @@
     opacity: 1;
   }
 
-  .btn-interactive:focus-visible:not(:disabled) .btn-arrow,
-  .cta-interactive:focus-visible:not(:disabled) .cta-arrow {
+  .btn-interactive:focus-visible:not(:disabled) .btn-arrow {
     transform: translate(2px, -1px);
-  }
-
-  .cta-interactive:focus-visible:not(:disabled) .cta-primary-arrow {
-    transform: rotate(4deg) scale(1.04);
   }
 
   .icon-circle {
@@ -326,7 +225,6 @@
     overflow: hidden;
     isolation: isolate;
     touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
     transition:
       transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 220ms ease,
@@ -391,18 +289,13 @@
       border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 240ms ease;
-    caret-color: var(--accent);
-  }
-
-  .input-field:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--foreground) 35%, var(--border));
   }
 
   .input-field:focus-visible {
     outline: none;
     background-color: var(--card);
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    box-shadow: 0 1px 0 0 var(--accent);
   }
 
   @keyframes loading-progress {
@@ -440,10 +333,6 @@
 
   .animate-marquee {
     animation: marquee 25s linear infinite;
-  }
-
-  .animate-marquee-right {
-    animation: marquee 25s linear infinite reverse;
   }
 
   @keyframes marquee {

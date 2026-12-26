@@ -21,7 +21,7 @@ export default async function WorkPage() {
   return (
     <div className="min-h-screen font-sans bg-[var(--background)] text-[var(--foreground)]">
       <Navigation />
-      <main id="main" className="page-enter pt-[4.5rem]">
+      <main id="main" className="pt-[4.5rem]">
         <div className="pt-12 sm:pt-16">
           <WorkGrid projects={projects} status={status} />
         </div>

@@ -2,7 +2,7 @@
 
 export default function WorkError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div className="page-enter min-h-screen bg-[var(--background)] text-[var(--foreground)] pt-[9rem] px-6 sm:px-10 lg:px-14 xl:px-20 max-w-[1440px] mx-auto">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pt-[9rem] px-6 sm:px-10 lg:px-14 xl:px-20 max-w-[1440px] mx-auto">
       <h1 className="font-editorial text-5xl leading-none tracking-[-0.025em]">Something went wrong.</h1>
       <p className="mt-4 text-[var(--muted)] max-w-md">This page couldn&apos;t be loaded. Please try again.</p>
       <button

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import {
   TbSearch,
   TbEdit,
@@ -15,7 +14,6 @@ import {
 import { CATEGORIES } from "@/lib/project-utils";
 import { BUCKET, storageUrl, type ProjectRow } from "@/lib/supabase";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { MOTION_EASE } from "@/components/ui/Reveal";
 
 type StatusFilter = "All" | "Published" | "Draft" | "Featured";
 
@@ -145,7 +143,7 @@ export default function ProjectsManager({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects by title…"
             aria-label="Search projects by title"
-            className="input-field w-full rounded-[14px] pl-10 pr-4 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] hover:border-[var(--foreground)]/35"
+            className="w-full pl-10 pr-4 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)]"
           />
         </div>
 
@@ -154,7 +152,7 @@ export default function ProjectsManager({
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter by category"
-            className="input-field w-full rounded-[14px] px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--foreground)] hover:border-[var(--foreground)]/35"
+            className="w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]"
           >
             <option value="All">All categories</option>
             {CATEGORIES.map((c) => (
@@ -170,7 +168,7 @@ export default function ProjectsManager({
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
             aria-label="Filter by status"
-            className="input-field w-full rounded-[14px] px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--foreground)] hover:border-[var(--foreground)]/35"
+            className="w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]"
           >
             <option value="All">All statuses</option>
             <option value="Published">Published</option>
@@ -183,7 +181,7 @@ export default function ProjectsManager({
       {feedback && (
         <div
           role="status"
-          className={`rounded-[16px] px-4 py-3 border text-sm ${
+          className={`px-4 py-3 border text-sm ${
             feedback.type === "ok"
               ? "border-[var(--success)]/40 bg-[var(--surface)] text-[var(--foreground)]"
               : "border-red-500/40 bg-red-500/5 text-red-600 dark:text-red-400"
@@ -195,7 +193,7 @@ export default function ProjectsManager({
 
       {/* List */}
       {filtered.length === 0 ? (
-        <div className="rounded-[18px] py-16 text-center border border-[var(--border)] bg-[var(--surface)]">
+        <div className="py-16 text-center border border-[var(--border)] bg-[var(--surface)]">
           <p className="text-[var(--muted)] text-sm">
             {projects.length === 0
               ? "No projects yet. Create your first project to get started."
@@ -211,7 +209,7 @@ export default function ProjectsManager({
           )}
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[18px] border border-[var(--border)]">
+        <ul className="divide-y divide-[var(--border)] border border-[var(--border)]">
           {filtered.map((project) => {
             const thumb = storageUrl(project.cover_image_path);
             const busy = busyId === project.id;
@@ -223,7 +221,7 @@ export default function ProjectsManager({
                 <div className="flex items-center gap-4 min-w-0">
                   <Link
                     href={`/admin/projects/${project.id}`}
-                    className="w-20 h-14 shrink-0 rounded-[12px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden block"
+                    className="w-20 h-14 shrink-0 bg-[var(--surface)] border border-[var(--border)] overflow-hidden block"
                   >
                     {thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -248,7 +246,7 @@ export default function ProjectsManager({
                         {project.title}
                       </Link>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border ${
+                        className={`px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border ${
                           project.published
                             ? "border-[var(--success)]/40 text-[var(--success)]"
                             : "border-[var(--border)] text-[var(--muted)]"
@@ -257,7 +255,7 @@ export default function ProjectsManager({
                         {project.published ? "Published" : "Draft"}
                       </span>
                       {project.featured && (
-                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border border-[var(--accent)]/40 text-[var(--accent)]">
+                        <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border border-[var(--accent)]/40 text-[var(--accent)]">
                           Featured
                         </span>
                       )}
@@ -323,7 +321,7 @@ export default function ProjectsManager({
                     onClick={() => setConfirmDelete(project)}
                     aria-label={`Delete ${project.title}`}
                     title="Delete project"
-                    className="btn-interactive inline-flex w-11 h-11 items-center justify-center rounded-full border border-[var(--border)] text-red-600 hover:border-red-500 hover:bg-red-500/10 dark:text-red-400 disabled:opacity-50"
+                    className="btn-interactive inline-flex w-11 h-11 items-center justify-center rounded-full border border-[var(--border)] text-red-600 hover:border-red-500 dark:text-red-400 disabled:opacity-50"
                   >
                     <TbTrash className="w-4 h-4" strokeWidth={1.75} />
                   </button>
@@ -335,54 +333,41 @@ export default function ProjectsManager({
       )}
 
       {/* Delete confirmation modal */}
-      <AnimatePresence>
-        {confirmDelete && (
-          <motion.div
-            key="delete-dialog-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-dialog-title"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: MOTION_EASE }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 6 }}
-              transition={{ duration: 0.24, ease: MOTION_EASE }}
-              className="w-full max-w-md rounded-[20px] bg-[var(--background)] border border-[var(--border)] p-6 space-y-5"
-            >
-              <h2 id="delete-dialog-title" className="font-editorial text-2xl">
-                Delete &ldquo;{confirmDelete.title}&rdquo;?
-              </h2>
-              <p className="text-sm text-[var(--muted)] leading-relaxed">
-                This permanently deletes the project, its gallery records, and its uploaded images from storage. This cannot be undone.
-              </p>
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  disabled={!!busyId}
-                  onClick={() => setConfirmDelete(null)}
-                  className="btn-interactive btn-secondary rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={!!busyId}
-                  onClick={() => handleDelete(confirmDelete)}
-                  className="btn-interactive btn-primary rounded-full bg-red-600 px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] text-white hover:bg-red-700 disabled:opacity-60"
-                >
-                  {busyId === confirmDelete.id ? "Deleting…" : "Confirm delete"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {confirmDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md bg-[var(--background)] border border-[var(--border)] p-6 space-y-5">
+            <h2 id="delete-dialog-title" className="font-editorial text-2xl">
+              Delete &ldquo;{confirmDelete.title}&rdquo;?
+            </h2>
+            <p className="text-sm text-[var(--muted)] leading-relaxed">
+              This permanently deletes the project, its gallery records, and its uploaded images from storage. This cannot be undone.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={!!busyId}
+                onClick={() => setConfirmDelete(null)}
+                className="btn-interactive btn-secondary rounded-full border border-[var(--border)] px-4 py-2 text-xs font-mono uppercase tracking-[0.12em]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!!busyId}
+                onClick={() => handleDelete(confirmDelete)}
+                className="btn-interactive btn-primary rounded-full bg-red-600 px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {busyId === confirmDelete.id ? "Deleting…" : "Confirm delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

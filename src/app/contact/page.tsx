@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Navigation from "@/layout/Navigation";
 import Contact from "@/components/common/Contact";
 import Footer from "@/layout/Footer";
-import FloatingActions from "@/components/ui/FloatingActions";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -16,10 +15,9 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen font-sans bg-[var(--background)] text-[var(--foreground)]">
       <Navigation />
-      <main id="main" className="page-enter pt-[4.5rem]">
-        <Contact showFormByDefault={true} overlap={false} />
+      <main id="main" className="pt-[4.5rem]">
+        <Contact showFormByDefault={true} />
       </main>
-      <FloatingActions show={true} />
       <Footer />
     </div>
   );

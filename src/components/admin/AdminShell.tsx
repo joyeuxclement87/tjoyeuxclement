@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import {
   TbMenu2,
   TbX,
@@ -15,7 +14,6 @@ import {
   TbSettings,
 } from "react-icons/tb";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { MOTION_EASE } from "@/components/ui/Reveal";
 
 const navItems = [
   { name: "Overview", href: "/admin", icon: TbLayoutGrid, exact: true },
@@ -161,29 +159,14 @@ export default function AdminShell({
       </aside>
 
       {/* Mobile drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 flex">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: MOTION_EASE }}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ duration: 0.28, ease: MOTION_EASE }}
-              className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-r border-[var(--border)] h-full z-10 rounded-r-[20px] overflow-hidden"
-            >
-              {sidebarContent}
-            </motion.aside>
-          </div>
-        )}
-      </AnimatePresence>
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-r border-[var(--border)] h-full z-10">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
 
       {/* Main workspace */}
       <main id="main" className="flex-1 min-w-0 px-5 sm:px-8 lg:px-12 py-8 lg:py-10">

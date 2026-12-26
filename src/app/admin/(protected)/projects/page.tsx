@@ -38,7 +38,7 @@ export default async function AdminProjectsPage() {
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-[18px] p-4 border border-red-500/40 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="p-4 border border-red-500/40 text-sm text-red-600 dark:text-red-400">
           Failed to load projects: {error.message}
         </p>
       ) : (

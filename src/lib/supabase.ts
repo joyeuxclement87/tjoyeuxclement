@@ -179,34 +179,6 @@ export async function fetchPublishedProjectRows(): Promise<ProjectRow[]> {
   return parseProjectRows(res);
 }
 
-/** Reads public work-history entries stored in the singleton site settings row. */
-export async function fetchSiteExperienceEntries(): Promise<unknown> {
-  const headers = {
-    apikey: ANON_KEY,
-    Authorization: `Bearer ${ANON_KEY}`,
-    Accept: "application/json",
-  };
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/site_settings?select=experience_entries&id=eq.1`,
-    {
-      headers,
-      next: { revalidate: 60, tags: ["site-settings"] },
-      signal: AbortSignal.timeout(8000),
-    }
-  );
-  if (!response.ok) throw new Error(`Supabase responded ${response.status}`);
-
-  const rows: unknown = await response.json();
-  if (!Array.isArray(rows)) throw new Error("Unexpected site settings response");
-  if (rows.length === 0) return [];
-
-  const row: unknown = rows[0];
-  if (typeof row !== "object" || row === null || !("experience_entries" in row)) {
-    throw new Error("Site settings response is missing experience entries");
-  }
-  return row.experience_entries;
-}
-
 /** Fetches one published project together with its ordered media gallery. */
 export async function fetchPublishedProjectBySlug(slug: string): Promise<ProjectRow | undefined> {
   const filter = `slug=eq.${encodeURIComponent(slug)}&published=eq.true&limit=1`;

@@ -47,7 +47,7 @@ export default async function AdminOverviewPage() {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-[18px] p-4 border border-red-500/40 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="p-4 border border-red-500/40 text-sm text-red-600 dark:text-red-400">
           Failed to load projects: {error.message}
         </p>
       )}
@@ -57,7 +57,7 @@ export default async function AdminOverviewPage() {
         {stats.map((s) => (
           <div
             key={s.label}
-            className="rounded-[18px] p-5 bg-[var(--surface)] border border-[var(--border)]"
+            className="p-5 bg-[var(--surface)] border border-[var(--border)]"
           >
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
               {s.label}
@@ -84,7 +84,7 @@ export default async function AdminOverviewPage() {
         </div>
 
         {projects.length === 0 ? (
-          <div className="rounded-[18px] p-10 border border-[var(--border)] bg-[var(--surface)] text-center">
+          <div className="p-10 border border-[var(--border)] bg-[var(--surface)] text-center">
             <p className="text-sm text-[var(--muted)]">
               No projects in Supabase yet. Add your first project to publish it to the site.
             </p>
@@ -96,7 +96,7 @@ export default async function AdminOverviewPage() {
             </Link>
           </div>
         ) : (
-          <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[18px] border border-[var(--border)]">
+          <ul className="divide-y divide-[var(--border)] border border-[var(--border)]">
             {projects.slice(0, 6).map((p) => {
               const thumb = storageUrl(p.cover_image_path);
               return (
@@ -106,7 +106,7 @@ export default async function AdminOverviewPage() {
                     className="p-4 flex items-center justify-between gap-4 hover:bg-[var(--surface)]/70 transition-colors"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <div className="w-14 h-10 shrink-0 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+                      <div className="w-14 h-10 shrink-0 bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
                         {thumb && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={thumb} alt={p.title} className="w-full h-full object-cover" />
@@ -121,12 +121,12 @@ export default async function AdminOverviewPage() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {p.featured && (
-                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border border-[var(--accent)]/40 text-[var(--accent)]">
+                        <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border border-[var(--accent)]/40 text-[var(--accent)]">
                           Featured
                         </span>
                       )}
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border ${
+                        className={`px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] border ${
                           p.published
                             ? "border-[var(--success)]/40 text-[var(--success)]"
                             : "border-[var(--border)] text-[var(--muted)]"

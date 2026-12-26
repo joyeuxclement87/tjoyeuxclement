@@ -116,7 +116,7 @@ export default function SignatureSettings({ initialPath }: { initialPath: string
         </p>
       </div>
 
-      <div className="flex min-h-28 items-center justify-center rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-6 py-5">
+      <div className="flex min-h-28 items-center justify-center bg-[var(--surface)] px-6 py-5">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
