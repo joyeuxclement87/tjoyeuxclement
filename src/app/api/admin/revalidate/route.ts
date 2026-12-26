@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   }
 
   revalidateTag("projects");
+  revalidateTag("site-settings");
   revalidatePath("/");
   revalidatePath("/work");
   revalidatePath("/work/[slug]", "page");

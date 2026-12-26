@@ -198,7 +198,7 @@ export function ToolIcon({ name }: { name: string }) {
 
 export default function ToolBadge({ name }: { name: string }) {
   return (
-    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/60 font-mono text-[11px] text-[var(--foreground)]">
+    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/70 font-mono text-[11px] text-[var(--foreground)] transition-colors duration-200 hover:border-[var(--foreground)]/30 hover:bg-[var(--hover)]">
       <ToolIcon name={name} />
       <span>{name}</span>
     </span>

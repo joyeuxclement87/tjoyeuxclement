@@ -51,7 +51,7 @@ interface GalleryDraft {
 const labelCls =
   "block text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2";
 const inputCls =
-  "w-full bg-[var(--background)] border border-[var(--border)] px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]/60 outline-none focus:border-[var(--accent)] transition-colors";
+  "input-field w-full rounded-[14px] bg-[var(--background)] border border-[var(--border)] px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]/60 hover:border-[var(--foreground)]/35";
 
 function validateImageFile(file: File): string | null {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
@@ -918,13 +918,13 @@ export default function ProjectEditor({
       </div>
 
       {error && (
-        <div role="alert" className="p-4 border border-red-500/40 bg-red-500/5 text-sm text-red-600 dark:text-red-400">
+        <div role="alert" className="rounded-[16px] p-4 border border-red-500/40 bg-red-500/5 text-sm text-red-600 dark:text-red-400">
           {error}
         </div>
       )}
 
       {success && (
-        <div role="status" className="p-4 border border-[var(--success)]/40 bg-[var(--surface)] text-sm text-[var(--foreground)]">
+        <div role="status" className="rounded-[16px] p-4 border border-[var(--success)]/40 bg-[var(--surface)] text-sm text-[var(--foreground)]">
           {success}
         </div>
       )}
@@ -1145,8 +1145,8 @@ export default function ProjectEditor({
         <div>
           <p className={labelCls}>Project cover *</p>
           {selectedCoverItem ? (
-            <div className="space-y-3 border border-[var(--border)] bg-[var(--surface)] p-4">
-              <div className="relative max-w-xl aspect-[16/10] overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+            <div className="space-y-3 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="relative max-w-xl aspect-[16/10] overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--background)]">
                 {selectedCoverPreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={selectedCoverPreview} alt={`Project cover: ${selectedCoverItem.alt_text || title}`} className="h-full w-full object-cover" />
@@ -1172,8 +1172,8 @@ export default function ProjectEditor({
               </button>
             </div>
           ) : coverPreview ? (
-            <div className="border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4">
-              <div className="relative max-w-xl aspect-[16/10] bg-[var(--background)] overflow-hidden border border-[var(--border)]">
+            <div className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4">
+              <div className="relative max-w-xl aspect-[16/10] rounded-[12px] bg-[var(--background)] overflow-hidden border border-[var(--border)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={coverPreview} alt="Cover preview" className="w-full h-full object-cover" />
               </div>
@@ -1202,7 +1202,7 @@ export default function ProjectEditor({
               </div>
             </div>
           ) : (
-            <label className="flex flex-col items-center justify-center gap-2 py-12 px-6 border border-dashed border-[var(--border)] bg-[var(--surface)] cursor-pointer hover:border-[var(--accent)] transition-colors">
+            <label className="flex flex-col items-center justify-center gap-2 rounded-[18px] py-12 px-6 border border-dashed border-[var(--border)] bg-[var(--surface)] cursor-pointer hover:border-[var(--accent)] transition-colors">
               <TbPhoto className="w-7 h-7 text-[var(--muted)]" strokeWidth={1.5} />
               <span className="text-sm text-[var(--foreground)]">Click to upload a project cover image</span>
               <span className="text-xs font-mono text-[var(--muted)]">
@@ -1262,7 +1262,7 @@ export default function ProjectEditor({
             </label>
           </div>
 
-          <div className="space-y-4 border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+          <div className="space-y-4 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
             <div className="flex items-center gap-2">
               <TbVideo className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
               <p className="text-sm font-medium">Add a Google Drive video</p>
@@ -1329,7 +1329,7 @@ export default function ProjectEditor({
                 </label>
                 {driveThumbnailPreview && (
                   <div className="flex items-center gap-2">
-                    <div className="relative h-12 w-20 overflow-hidden border border-[var(--border)]">
+                    <div className="relative h-12 w-20 overflow-hidden rounded-[10px] border border-[var(--border)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={driveThumbnailPreview} alt="Selected video thumbnail preview" className="h-full w-full object-cover" />
                     </div>
@@ -1376,10 +1376,10 @@ export default function ProjectEditor({
                 return (
                   <li
                     key={item.uid}
-                    className="grid grid-cols-1 items-start gap-4 border border-[var(--border)] bg-[var(--surface)] p-4 md:grid-cols-12"
+                    className="grid grid-cols-1 items-start gap-4 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:grid-cols-12"
                   >
                     <div className="md:col-span-3">
-                      <div className="relative aspect-[4/3] overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--background)]">
                         {item.previewUrl ? (
                           <>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1695,7 +1695,7 @@ export default function ProjectEditor({
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 items-start">
-          <label className="flex items-start gap-3 p-4 border border-[var(--border)] bg-[var(--surface)] cursor-pointer">
+          <label className="flex items-start gap-3 rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface)] cursor-pointer transition-colors hover:border-[var(--foreground)]/30">
             <input
               type="checkbox"
               checked={published}
@@ -1710,7 +1710,7 @@ export default function ProjectEditor({
             </span>
           </label>
 
-          <label className="flex items-start gap-3 p-4 border border-[var(--border)] bg-[var(--surface)] cursor-pointer">
+          <label className="flex items-start gap-3 rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface)] cursor-pointer transition-colors hover:border-[var(--foreground)]/30">
             <input
               type="checkbox"
               checked={featured}
@@ -1725,7 +1725,7 @@ export default function ProjectEditor({
             </span>
           </label>
 
-          <div className="p-4 border border-[var(--border)] bg-[var(--surface)]">
+          <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface)]">
             <label htmlFor="display_size" className={labelCls}>Work gallery size</label>
             <select
               id="display_size"
@@ -1741,7 +1741,7 @@ export default function ProjectEditor({
             </p>
           </div>
 
-          <div className="p-4 border border-[var(--border)] bg-[var(--surface)]">
+          <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface)]">
             <label htmlFor="sort_order" className={labelCls}>Display order</label>
             <input
               id="sort_order"

@@ -58,7 +58,7 @@ export default function ProjectGallery({
                   src={it.url}
                   label={`View image ${i + 1} full size: ${it.alt || title}`}
                 >
-                  <span className="group block w-full overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] sm:rounded-[24px]">
+                  <span className="group block w-full overflow-hidden rounded-card border border-[var(--border)] bg-[var(--surface)] transition-[border-color,transform] duration-500 ease-editorial hover:-translate-y-0.5 hover:border-[var(--foreground)]/30 sm:rounded-frame">
                     <Image
                       src={it.url}
                       alt={it.alt || `${title} — image ${i + 1}`}
@@ -74,7 +74,7 @@ export default function ProjectGallery({
                             : "(max-width: 768px) 100vw, 50vw"
                       }
                       style={{ width: "100%", height: "auto" }}
-                      className="block h-auto w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                      className="block h-auto w-full object-contain transition-transform duration-500 ease-editorial group-hover:scale-[1.03]"
                     />
                   </span>
                 </ProjectImageTrigger>

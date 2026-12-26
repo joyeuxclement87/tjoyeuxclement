@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import HomePage from "@/components/common/HomePage";
 import { SITE, SITE_URL, socialLinks } from "@/lib/site";
 import { getProjectsResult } from "@/lib/projects";
+import { getExperienceResult } from "@/lib/experience";
 import { selectFeatured } from "@/lib/project-utils";
 
 export const revalidate = 60;
@@ -41,7 +42,11 @@ const jsonLd = {
 };
 
 export default async function Page() {
-  const { projects: allProjects, status } = await getProjectsResult();
+  const [projectsResult, experienceResult] = await Promise.all([
+    getProjectsResult(),
+    getExperienceResult(),
+  ]);
+  const { projects: allProjects, status } = projectsResult;
   const featured = selectFeatured(allProjects, 4);
   return (
     <>
@@ -49,7 +54,13 @@ export default async function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <HomePage featured={featured} allProjects={allProjects} status={status} />
+      <HomePage
+        featured={featured}
+        allProjects={allProjects}
+        status={status}
+        experienceEntries={experienceResult.entries}
+        experienceStatus={experienceResult.status}
+      />
     </>
   );
 }

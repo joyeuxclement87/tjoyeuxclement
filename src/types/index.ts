@@ -18,6 +18,15 @@ export interface ProjectVideo {
   sortOrder?: number;
 }
 
+export interface ExperienceEntry {
+  id: string;
+  role: string;
+  organization: string;
+  period: string;
+  location: string;
+  description: string;
+}
+
 /**
  * Canonical project shape used by the whole site.
  * Supabase rows are mapped to this in src/lib/supabase.ts.

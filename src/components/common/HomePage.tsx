@@ -10,18 +10,25 @@ import About from '@/components/common/About';
 import Skills from '@/components/common/Skills';
 import Services from '@/components/common/Projects';
 import Contact from '@/components/common/Contact';
+import ExperienceTimeline from '@/components/common/ExperienceTimeline';
 import Footer from '@/layout/Footer';
 import FloatingActions from '@/components/ui/FloatingActions';
+import type { ExperienceEntry } from '@/types';
+import type { ExperienceStatus } from '@/lib/experience';
 
-const SECTIONS = ['home', 'work', 'about', 'services', 'skills', 'contact'];
+const SECTIONS = ['home', 'work', 'about', 'services', 'skills', 'experience', 'contact'];
 
 export default function HomePage({
   featured,
   status,
+  experienceEntries,
+  experienceStatus,
 }: {
   featured: Project[];
   allProjects?: Project[];
   status: ProjectsStatus;
+  experienceEntries: ExperienceEntry[];
+  experienceStatus: ExperienceStatus;
 }) {
   const [activeSection, setActiveSection] = useState('home');
 
@@ -63,6 +70,7 @@ export default function HomePage({
         <About />
         <Services />
         <Skills />
+        <ExperienceTimeline entries={experienceEntries} status={experienceStatus} />
         <Contact />
       </main>
 

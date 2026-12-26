@@ -57,7 +57,7 @@ export default function VideoPlayer({
   return (
     <figure>
       <div
-        className={`relative w-full overflow-hidden bg-black ${className}`}
+        className={`group relative w-full overflow-hidden rounded-card border border-[var(--border)] bg-black transition-[border-color,box-shadow] duration-500 ease-editorial hover:border-[var(--foreground)]/30 sm:rounded-frame ${className}`}
         style={{ aspectRatio }}
       >
         {!active && (
@@ -70,19 +70,19 @@ export default function VideoPlayer({
                 sizes="(max-width: 768px) 100vw, 80vw"
                 priority={priority}
                 loading={priority ? undefined : "lazy"}
-                className="object-contain"
+                className="object-contain transition-transform duration-500 ease-editorial group-hover:scale-[1.03]"
               />
             ) : (
               <div className="absolute inset-0 bg-[var(--surface)]" />
             )}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors duration-300 group-hover:bg-black/35">
               <button
                 type="button"
                 onClick={activatePlayer}
                 aria-label={`Load video player: ${title}`}
-                className="btn-interactive btn-primary inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--button-bg)] px-5 text-sm text-[var(--button-fg)]"
+                className="btn-interactive btn-primary inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--button-bg)] px-6 text-xs font-medium text-[var(--button-fg)]"
               >
-                <TbPlayerPlay aria-hidden="true" className="h-4 w-4" />
+                <TbPlayerPlay aria-hidden="true" className="h-4 w-4 transition-transform duration-300 ease-editorial group-hover:scale-110" strokeWidth={1.75} />
                 Play video
               </button>
             </div>
